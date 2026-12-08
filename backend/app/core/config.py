@@ -7,19 +7,30 @@ BASE_DIR = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
+    # Application configuration
     APP_NAME: str = "TokenOps"
     APP_VERSION: str = "0.1.0"
     APP_ENV: str = "development"
-
     DEBUG: bool = False
 
+    # Server configuration
     HOST: str = "127.0.0.1"
     PORT: int = 8000
 
-    LITELLM_BASE_URL: str = "http://localhost:4000"
+    # LiteLLM configuration
+    LITELLM_BASE_URL: str = "http://127.0.0.1:4000"
+    LITELLM_MASTER_KEY: str = (
+        "sk-d8fcb18c8c38129d5ba4d83fa456f7b3a6a538058549c8e139ac9bd578cd2007"
+    )
+
+    # Gateway configuration
+    GATEWAY_TIMEOUT: int = 60
+    GATEWAY_DEFAULT_MODEL: str = "fast-model"
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
     )
 
 
