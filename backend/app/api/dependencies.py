@@ -8,11 +8,14 @@ from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
 )
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import OrganizationRole
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.auth_session import AuthSession
+from app.models.organization_member import OrganizationMember
 from app.models.user import User
 from app.repositories.session_repository import (
     session_repository,
@@ -98,6 +101,55 @@ async def get_current_user(
         )
 
     return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_organization_membership(
+    organization_id: UUID,
+    db: DatabaseSession,
+    user: CurrentUser,
+) -> OrganizationMember:
+
+    stmt = select(OrganizationMember).where(
+        OrganizationMember.organization_id == organization_id,
+        OrganizationMember.user_id == user.id,
+    )
+
+    result = await db.execute(stmt)
+    membership = result.scalar_one_or_none()
+
+    if membership is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this organization",
+        )
+
+    return membership
+
+
+CurrentMembership = Annotated[
+    OrganizationMember,
+    Depends(get_organization_membership),
+]
+
+
+def require_roles(*allowed_roles: OrganizationRole):
+
+    async def check_role(
+        membership: CurrentMembership,
+    ) -> OrganizationMember:
+
+        if membership.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+
+        return membership
+
+    return check_role
 
 
 CurrentUser = Annotated[
