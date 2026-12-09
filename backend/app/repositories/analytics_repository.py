@@ -1,6 +1,7 @@
 ## P50 represents median latency, while P95 and P99 help identify slow requests.
 ## These metrics will also be useful for our future anomaly detection agent.
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,7 @@ class AnalyticsRepository:
         self,
         db: AsyncSession,
         since: datetime,
+        organization_id: UUID,
     ):
         query = select(
             func.count(UsageLog.id).label("total_requests"),
@@ -35,7 +37,10 @@ class AnalyticsRepository:
             func.count(UsageLog.id)
             .filter(UsageLog.cost_usd.is_(None))
             .label("unknown_cost_requests"),
-        ).where(UsageLog.created_at >= since)
+        ).where(
+            UsageLog.created_at >= since,
+            UsageLog.organization_id == organization_id,
+        )
 
         result = await db.execute(query)
 
@@ -45,6 +50,7 @@ class AnalyticsRepository:
         self,
         db: AsyncSession,
         since: datetime,
+        organization_id: UUID,
     ):
         model = func.coalesce(
             UsageLog.actual_model,
@@ -70,7 +76,10 @@ class AnalyticsRepository:
                 .filter(UsageLog.cost_usd.is_(None))
                 .label("unknown_cost_requests"),
             )
-            .where(UsageLog.created_at >= since)
+            .where(
+                UsageLog.created_at >= since,
+                UsageLog.organization_id == organization_id,
+            )
             .group_by(model)
             .order_by(func.sum(UsageLog.cost_usd).desc().nulls_last())
         )
@@ -83,6 +92,7 @@ class AnalyticsRepository:
         self,
         db: AsyncSession,
         since: datetime,
+        organization_id: UUID,
     ):
         provider = func.coalesce(
             UsageLog.provider,
@@ -99,7 +109,10 @@ class AnalyticsRepository:
                 .filter(UsageLog.cost_usd.is_(None))
                 .label("unknown_cost_requests"),
             )
-            .where(UsageLog.created_at >= since)
+            .where(
+                UsageLog.created_at >= since,
+                UsageLog.organization_id == organization_id,
+            )
             .group_by(provider)
             .order_by(func.sum(UsageLog.cost_usd).desc().nulls_last())
         )
@@ -112,6 +125,7 @@ class AnalyticsRepository:
         self,
         db: AsyncSession,
         since: datetime,
+        organization_id: UUID,
     ):
         day = cast(
             func.timezone("UTC", UsageLog.created_at),
@@ -134,7 +148,10 @@ class AnalyticsRepository:
                 .filter(UsageLog.cost_usd.is_(None))
                 .label("unknown_cost_requests"),
             )
-            .where(UsageLog.created_at >= since)
+            .where(
+                UsageLog.created_at >= since,
+                UsageLog.organization_id == organization_id,
+            )
             .group_by(day)
             .order_by(day)
         )
@@ -147,6 +164,7 @@ class AnalyticsRepository:
         self,
         db: AsyncSession,
         since: datetime,
+        organization_id: UUID,
     ):
         query = select(
             func.coalesce(func.avg(UsageLog.latency_ms), 0).label("average_latency_ms"),
@@ -164,6 +182,7 @@ class AnalyticsRepository:
         ).where(
             UsageLog.created_at >= since,
             UsageLog.status == "success",
+            UsageLog.organization_id == organization_id,
         )
 
         result = await db.execute(query)

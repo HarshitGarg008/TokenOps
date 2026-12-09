@@ -5,6 +5,7 @@ from uuid import UUID
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import (
+    APIKeyHeader,
     HTTPAuthorizationCredentials,
     HTTPBearer,
 )
@@ -12,10 +13,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import OrganizationRole
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, hash_api_key
 from app.db.session import get_db
+from app.models.api_key import APIKey
 from app.models.auth_session import AuthSession
+from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
+from app.models.team import Team
 from app.models.user import User
 from app.repositories.session_repository import (
     session_repository,
@@ -112,9 +116,17 @@ async def get_organization_membership(
     user: CurrentUser,
 ) -> OrganizationMember:
 
-    stmt = select(OrganizationMember).where(
-        OrganizationMember.organization_id == organization_id,
-        OrganizationMember.user_id == user.id,
+    stmt = (
+        select(OrganizationMember)
+        .join(
+            Organization,
+            Organization.id == OrganizationMember.organization_id,
+        )
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user.id,
+            Organization.is_active.is_(True),
+        )
     )
 
     result = await db.execute(stmt)
@@ -152,7 +164,84 @@ def require_roles(*allowed_roles: OrganizationRole):
     return check_role
 
 
+## We can reuse this dependency for analytics, usage logs and other administrative endpoints.
+AdminMembership = Annotated[
+    OrganizationMember,
+    Depends(
+        require_roles(
+            OrganizationRole.OWNER,
+            OrganizationRole.ADMIN,
+        )
+    ),
+]
+
+
 CurrentUser = Annotated[
     User,
     Depends(get_current_user),
+]
+
+api_key_scheme = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False,
+)
+
+
+async def get_current_api_key(
+    db: DatabaseSession,
+    raw_key: Annotated[
+        str | None,
+        Depends(api_key_scheme),
+    ],
+) -> APIKey:
+
+    if not raw_key or not raw_key.startswith("tkops_"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key",
+        )
+
+    stmt = (
+        select(APIKey)
+        .join(
+            Organization,
+            Organization.id == APIKey.organization_id,
+        )
+        .where(
+            APIKey.key_hash == hash_api_key(raw_key),
+            APIKey.is_active.is_(True),
+            Organization.is_active.is_(True),
+        )
+    )
+
+    result = await db.execute(stmt)
+    api_key = result.scalar_one_or_none()
+
+    if api_key is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or revoked API key",
+        )
+
+    if api_key.team_id is not None:
+        stmt = select(Team.id).where(
+            Team.id == api_key.team_id,
+            Team.organization_id == api_key.organization_id,
+            Team.is_active.is_(True),
+        )
+
+        result = await db.execute(stmt)
+
+        if result.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="API key team is inactive or unavailable",
+            )
+
+    return api_key
+
+
+CurrentAPIKey = Annotated[
+    APIKey,
+    Depends(get_current_api_key),
 ]

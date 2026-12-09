@@ -1,4 +1,6 @@
 ## This service commits successful database transactions and cleans up unfinished transactions.
+from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.usage_log import UsageLog
@@ -30,12 +32,14 @@ class UsageService:
     async def get_usage_logs(
         self,
         db: AsyncSession,
+        organization_id: UUID,
         limit: int = 50,
         offset: int = 0,
     ) -> list[UsageLog]:
 
         return await usage_repository.get_all(
             db=db,
+            organization_id=organization_id,
             limit=limit,
             offset=offset,
         )

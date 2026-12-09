@@ -32,6 +32,9 @@ class GatewayService:
         self,
         request: ChatRequest,
         db: AsyncSession,
+        *,
+        organization_id: uuid.UUID,
+        team_id: uuid.UUID | None = None,
     ) -> ChatResponse:
 
         request_id = uuid.uuid4()
@@ -55,6 +58,8 @@ class GatewayService:
 
         usage_data = UsageCreate(
             request_id=request_id,
+            organization_id=organization_id,
+            team_id=team_id,
             requested_model=request.model,
             actual_model=actual_model,
             provider=provider,

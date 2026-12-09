@@ -6,6 +6,7 @@
 ## 6 Dispose database connection
 
 import os
+import uuid
 from pathlib import Path
 
 import pytest_asyncio
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import (
 
 from app.db.base import Base
 from app.models import UsageLog  # noqa: F401
+from app.models.organization import Organization
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
@@ -56,3 +58,19 @@ async def db():
                 await connection.run_sync(Base.metadata.drop_all)
         finally:
             await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def organization(db):
+    org = Organization(
+        name="Test Organization",
+        slug=f"test-org-{uuid.uuid4().hex[:8]}",
+        is_active=True,
+    )
+
+    db.add(org)
+
+    await db.commit()
+    await db.refresh(org)
+
+    return org

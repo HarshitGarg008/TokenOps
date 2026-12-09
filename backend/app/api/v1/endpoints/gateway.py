@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import CurrentAPIKey
 from app.db.session import get_db
 from app.schemas.gateway import ChatRequest, ChatResponse
 from app.services.gateway_service import gateway_service
@@ -21,12 +22,15 @@ router = APIRouter(
 async def chat(
     request: ChatRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
+    api_key: CurrentAPIKey,
 ) -> ChatResponse:
 
     try:
-        return await gateway_service.chat(
+        return await gateway_service.chat(  ## The gateway will now reject requests without a valid API key before contacting LiteLLM.
             request=request,
             db=db,
+            organization_id=api_key.organization_id,
+            team_id=api_key.team_id,
         )
 
     except httpx.TimeoutException as exc:

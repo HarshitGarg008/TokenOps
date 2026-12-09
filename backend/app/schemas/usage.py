@@ -21,6 +21,9 @@ class UsageCreate(BaseModel):
     status: str
     error_code: str | None = None
 
+    organization_id: UUID | None = None
+    team_id: UUID | None = None
+
 
 class UsageResponse(UsageCreate):
     id: UUID

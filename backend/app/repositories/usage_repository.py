@@ -1,5 +1,7 @@
 ## The repository is responsible only for database operations.
 
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,12 +28,14 @@ class UsageRepository:
     async def get_all(
         self,
         db: AsyncSession,
+        organization_id: UUID,
         limit: int = 50,
         offset: int = 0,
     ) -> list[UsageLog]:
 
         query = (
             select(UsageLog)
+            .where(UsageLog.organization_id == organization_id)
             .order_by(
                 UsageLog.created_at.desc(),
                 UsageLog.id.desc(),

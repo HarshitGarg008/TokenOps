@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,11 +25,13 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> AnalyticsSummary:
 
         result = await analytics_repository.get_summary(
             db,
             self.get_start_date(days),
+            organization_id,
         )
 
         return AnalyticsSummary(**result)
@@ -37,11 +40,13 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> list[ModelAnalytics]:
 
         results = await analytics_repository.get_cost_by_model(
             db,
             self.get_start_date(days),
+            organization_id,
         )
 
         return [ModelAnalytics(**row) for row in results]
@@ -50,11 +55,11 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> list[ProviderAnalytics]:
 
         results = await analytics_repository.get_cost_by_provider(
-            db,
-            self.get_start_date(days),
+            db, self.get_start_date(days), organization_id
         )
 
         return [ProviderAnalytics(**row) for row in results]
@@ -63,11 +68,11 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> list[DailyUsage]:
 
         results = await analytics_repository.get_daily_usage(
-            db,
-            self.get_start_date(days),
+            db, self.get_start_date(days), organization_id
         )
 
         return [DailyUsage(**row) for row in results]
@@ -76,9 +81,10 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> TokenDistribution:
 
-        summary = await self.get_summary(db, days)
+        summary = await self.get_summary(db, days, organization_id)
 
         return TokenDistribution(
             prompt_tokens=summary.total_prompt_tokens,
@@ -90,11 +96,13 @@ class AnalyticsService:
         self,
         db: AsyncSession,
         days: int,
+        organization_id: UUID,
     ) -> LatencyAnalytics:
 
         result = await analytics_repository.get_latency(
             db,
             self.get_start_date(days),
+            organization_id,
         )
 
         return LatencyAnalytics(**result)

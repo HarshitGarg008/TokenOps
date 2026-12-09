@@ -1,9 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Query
 
-from app.db.session import get_db
+from app.api.dependencies import (
+    AdminMembership,
+    DatabaseSession,
+)
 from app.schemas.analytics import (
     AnalyticsSummary,
     DailyUsage,
@@ -19,15 +21,7 @@ router = APIRouter(
     tags=["Analytics"],
 )
 
-DatabaseSession = Annotated[
-    AsyncSession,
-    Depends(get_db),
-]
-
-DaysFilter = Annotated[
-    int,
-    Query(ge=1, le=365),
-]
+DaysFilter = Annotated[int, Query(ge=1, le=365)]
 
 
 @router.get(
@@ -36,9 +30,14 @@ DaysFilter = Annotated[
 )
 async def get_summary(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_summary(db, days)
+    return await analytics_service.get_summary(
+        db,
+        days,
+        membership.organization_id,
+    )
 
 
 @router.get(
@@ -47,9 +46,14 @@ async def get_summary(
 )
 async def get_cost_by_model(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_cost_by_model(db, days)
+    return await analytics_service.get_cost_by_model(
+        db,
+        days,
+        membership.organization_id,
+    )
 
 
 @router.get(
@@ -58,9 +62,14 @@ async def get_cost_by_model(
 )
 async def get_cost_by_provider(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_cost_by_provider(db, days)
+    return await analytics_service.get_cost_by_provider(
+        db,
+        days,
+        membership.organization_id,
+    )
 
 
 @router.get(
@@ -69,9 +78,14 @@ async def get_cost_by_provider(
 )
 async def get_daily_usage(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_daily_usage(db, days)
+    return await analytics_service.get_daily_usage(
+        db,
+        days,
+        membership.organization_id,
+    )
 
 
 @router.get(
@@ -80,9 +94,14 @@ async def get_daily_usage(
 )
 async def get_token_distribution(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_token_distribution(db, days)
+    return await analytics_service.get_token_distribution(
+        db,
+        days,
+        membership.organization_id,
+    )
 
 
 @router.get(
@@ -91,6 +110,11 @@ async def get_token_distribution(
 )
 async def get_latency(
     db: DatabaseSession,
+    membership: AdminMembership,
     days: DaysFilter = 30,
 ):
-    return await analytics_service.get_latency(db, days)
+    return await analytics_service.get_latency(
+        db,
+        days,
+        membership.organization_id,
+    )
