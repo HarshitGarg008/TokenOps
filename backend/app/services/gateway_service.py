@@ -1,48 +1,3 @@
-import time
-import uuid
-
-from app.gateway.client import gateway_client
-from app.gateway.pricing import calculate_cost
-from app.schemas.gateway import (
-    ChatRequest,
-    ChatResponse,
-    TokenUsage,
-)
-
-
-class GatewayService:
-    async def chat(
-        self,
-        request: ChatRequest,
-    ) -> ChatResponse:
-
-        request_id = str(uuid.uuid4())
-
-        start_time = time.perf_counter()
-
-        response = await gateway_client.chat_completion(request.model_dump())
-
-        latency_ms = (time.perf_counter() - start_time) * 1000
-
-        usage = response["usage"]
-
-        return ChatResponse(
-            request_id=request_id,
-            requested_model=request.model,
-            actual_model=response["model"],
-            content=response["choices"][0]["message"]["content"],
-            usage=TokenUsage(
-                prompt_tokens=usage["prompt_tokens"],
-                completion_tokens=usage["completion_tokens"],
-                total_tokens=usage["total_tokens"],
-            ),
-            latency_ms=round(latency_ms, 2),
-            estimated_cost_usd=calculate_cost(response),
-        )
-
-
-gateway_service = GatewayService()
-
 # This service is responsible for our business logic:
 # This service is responsible for our business logic:
 # - Generate unique request IDs.
@@ -51,3 +6,91 @@ gateway_service = GatewayService()
 # - Identify the returned model.
 # - Measure latency.
 # - Calculate estimated cost.
+
+import logging
+import time
+import uuid
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.gateway.client import gateway_client
+from app.gateway.pricing import calculate_cost, resolve_model
+from app.schemas.gateway import (
+    ChatRequest,
+    ChatResponse,
+    TokenUsage,
+)
+from app.schemas.usage import UsageCreate
+from app.services.usage_service import usage_service
+
+logger = logging.getLogger(__name__)
+
+
+class GatewayService:
+    async def chat(
+        self,
+        request: ChatRequest,
+        db: AsyncSession,
+    ) -> ChatResponse:
+
+        request_id = uuid.uuid4()
+
+        start = time.perf_counter()
+
+        response = await gateway_client.chat_completion(request.model_dump())
+
+        latency_ms = round(
+            (time.perf_counter() - start) * 1000,
+            2,
+        )
+
+        usage = response["usage"]
+
+        actual_model = resolve_model(response["model"])
+
+        cost = calculate_cost(response)
+
+        provider = actual_model.split("/", 1)[0] if "/" in actual_model else None
+
+        usage_data = UsageCreate(
+            request_id=request_id,
+            requested_model=request.model,
+            actual_model=actual_model,
+            provider=provider,
+            prompt_tokens=usage["prompt_tokens"],
+            completion_tokens=usage["completion_tokens"],
+            total_tokens=usage["total_tokens"],
+            cost_usd=cost,
+            latency_ms=latency_ms,
+            status="success",
+        )
+
+        try:
+            await usage_service.record_usage(
+                db=db,
+                usage=usage_data,
+            )
+
+        except SQLAlchemyError:
+            logger.exception(
+                "Failed to persist usage for request %s",
+                request_id,
+            )
+
+        return ChatResponse(
+            request_id=str(request_id),
+            requested_model=request.model,
+            actual_model=actual_model,
+            content=response["choices"][0]["message"]["content"],
+            usage=TokenUsage(
+                prompt_tokens=usage["prompt_tokens"],
+                completion_tokens=usage["completion_tokens"],
+                total_tokens=usage["total_tokens"],
+            ),
+            latency_ms=latency_ms,
+            estimated_cost_usd=(float(cost) if cost is not None else None),
+        )
+
+
+gateway_service = GatewayService()

@@ -4,10 +4,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+# Define the project root directory first
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-# Override stale environment variables
+# Load environment variables
 load_dotenv(ROOT_DIR / ".env", override=True)
+
+# Prevent SQLAlchemy's database URL from interfering with LiteLLM
+os.environ.pop("DATABASE_URL", None)
 
 required_keys = [
     "GROQ_API_KEY",

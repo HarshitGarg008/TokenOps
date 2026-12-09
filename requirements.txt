@@ -7,4 +7,15 @@ httpx
 pytest
 pytest-asyncio
 ruff
+sqlalchemy
+asyncpg
+alembic
+pgvector
+sqlalchemy[asyncio]
 
+## Dependency      |	Responsibility
+## SQLAlchemy     |	ORM and database operations
+## asyncpg    |	Asynchronous PostgreSQL driver
+## greenlet   |	Bridges SQLAlchemy's synchronous internals with its asynchronous interface
+## Alembic  |	Database schema migrations
+## pgvector |	Vector storage for our future RAG pipeline## 
