@@ -1,3 +1,11 @@
+## Configuration	                       Purpose
+## pool_size = 5	          Maintains a pool of reusable connections
+## max_overflow = 10	      Allows additional connections during traffic spikes
+## pool_pre_ping = True	      Detects stale database connections
+## pool_recycle = 1800	      Recycles older connections
+## expire_on_commit = False	  Keeps loaded attributes available after commits
+## AsyncSession	Enables non-blocking database operations
+
 from collections.abc import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import (
@@ -30,12 +38,3 @@ AsyncSessionLocal = async_sessionmaker(
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
         yield session
-
-
-## Configuration	Purpose
-## pool_size=5	Maintains a pool of reusable connections
-## max_overflow=10	Allows additional connections during traffic spikes
-## pool_pre_ping=True	Detects stale database connections
-## pool_recycle=1800	Recycles older connections
-## expire_on_commit=False	Keeps loaded attributes available after commits
-## AsyncSession	Enables non-blocking database operations

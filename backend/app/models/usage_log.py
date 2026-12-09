@@ -8,8 +8,11 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     Float,
+    ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     Numeric,
     String,
@@ -24,6 +27,19 @@ from app.db.base import Base
 class UsageLog(Base):
     __tablename__ = "usage_logs"
 
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "team_id"],
+            ["teams.organization_id", "teams.id"],
+            name="fk_usage_logs_organization_team",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "team_id IS NULL OR organization_id IS NOT NULL",
+            name="ck_usage_team_requires_organization",
+        ),
+    )
+
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid,
         primary_key=True,
@@ -34,6 +50,34 @@ class UsageLog(Base):
         Uuid,
         unique=True,
         nullable=False,
+    )
+
+    organization_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "organizations.id",
+            name="fk_usage_logs_organization",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+        index=True,
+    )
+
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        nullable=True,
+        index=True,
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "users.id",
+            name="fk_usage_logs_user",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
     )
 
     requested_model: Mapped[str] = mapped_column(
