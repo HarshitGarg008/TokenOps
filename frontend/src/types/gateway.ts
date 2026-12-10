@@ -27,6 +27,8 @@ export interface ChatResponse {
   latency_ms: number;
   estimated_cost_usd: number | null;
   cache_hit: boolean;
+  selected_model: string | null;
+  routing_reason: string | null;
 }
 
 export interface PlaygroundMessage extends Message {

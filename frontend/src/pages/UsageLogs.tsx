@@ -123,8 +123,24 @@ function UsageTable() {
                     {/* Requested model */}
 
                     <td className="whitespace-nowrap p-4">
-                      {log.requested_model}
-                    </td>
+
+  <div className="flex flex-col gap-1">
+
+    <span>{log.requested_model}</span>
+
+    {log.requested_model === "auto" &&
+      log.selected_model && (
+        <span
+          className="text-xs text-indigo-400"
+          title={log.routing_reason ?? undefined}
+        >
+          Routed to {log.selected_model}
+        </span>
+      )}
+
+  </div>
+
+</td>
 
                     {/* Actual model */}
 

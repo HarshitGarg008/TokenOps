@@ -42,3 +42,7 @@ class ChatResponse(BaseModel):
     estimated_cost_usd: float | None = None
 
     cache_hit: bool = False
+
+    selected_model: str | None = None
+
+    routing_reason: str | None = None

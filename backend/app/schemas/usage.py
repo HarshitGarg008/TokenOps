@@ -26,6 +26,10 @@ class UsageCreate(BaseModel):
 
     cache_hit: bool = False
 
+    selected_model: str | None = None
+
+    routing_reason: str | None = None
+
 
 class UsageResponse(UsageCreate):
     id: UUID

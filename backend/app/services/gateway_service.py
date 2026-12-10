@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.gateway.cache import gateway_cache
 from app.gateway.client import gateway_client
 from app.gateway.pricing import calculate_cost, resolve_model
+from app.gateway.router import model_router
 from app.schemas.gateway import (
     ChatRequest,
     ChatResponse,
@@ -33,15 +34,38 @@ class GatewayService:
 
         start = time.perf_counter()
 
+        # ==========================================
+        # 1. INTELLIGENT MODEL ROUTING
+        # ==========================================
+
+        routing = model_router.route(request)
+
+        logger.info(
+            "Routing request %s: %s -> %s | reason=%s",
+            request_id,
+            routing.requested_model,
+            routing.selected_model,
+            routing.reason,
+        )
+
+        # Preserve the original request.
+        # Only replace the model sent to LiteLLM.
+
+        routed_request = request.model_copy(
+            update={
+                "model": routing.selected_model,
+            }
+        )
+
+        # ==========================================
+        # 2. CHECK REDIS CACHE
+        # ==========================================
+
         cache_key = None
 
-        # ==========================================
-        # 1. CHECK REDIS CACHE
-        # ==========================================
-
-        if gateway_cache.is_cacheable(request):
+        if gateway_cache.is_cacheable(routed_request):
             cache_key = gateway_cache.generate_key(
-                request=request,
+                request=routed_request,
                 organization_id=organization_id,
                 team_id=team_id,
             )
@@ -62,20 +86,22 @@ class GatewayService:
                 response = cached_response.model_copy(
                     update={
                         "request_id": str(request_id),
+                        "requested_model": routing.requested_model,
+                        "selected_model": routing.selected_model,
+                        "routing_reason": routing.reason,
                         "latency_ms": latency_ms,
                         "estimated_cost_usd": 0.0,
                         "cache_hit": True,
                     }
                 )
 
-                # Record cache-hit usage.
-                # No new provider tokens or inference cost.
-
                 usage_data = UsageCreate(
                     request_id=request_id,
                     organization_id=organization_id,
                     team_id=team_id,
-                    requested_model=response.requested_model,
+                    requested_model=routing.requested_model,
+                    selected_model=routing.selected_model,
+                    routing_reason=routing.reason,
                     actual_model=response.actual_model,
                     provider=None,
                     prompt_tokens=0,
@@ -87,17 +113,10 @@ class GatewayService:
                     cache_hit=True,
                 )
 
-                try:
-                    await usage_service.record_usage(
-                        db=db,
-                        usage=usage_data,
-                    )
-
-                except SQLAlchemyError:
-                    logger.exception(
-                        "Failed to persist cached usage for request %s",
-                        request_id,
-                    )
+                await self._record_usage(
+                    db=db,
+                    usage=usage_data,
+                )
 
                 return response
 
@@ -107,10 +126,10 @@ class GatewayService:
             )
 
         # ==========================================
-        # 2. CALL LITELLM GATEWAY
+        # 3. CALL LITELLM GATEWAY
         # ==========================================
 
-        response = await gateway_client.chat_completion(request.model_dump())
+        response = await gateway_client.chat_completion(routed_request.model_dump())
 
         latency_ms = round(
             (time.perf_counter() - start) * 1000,
@@ -126,14 +145,16 @@ class GatewayService:
         provider = actual_model.split("/", 1)[0] if "/" in actual_model else None
 
         # ==========================================
-        # 3. RECORD PROVIDER USAGE
+        # 4. RECORD PROVIDER USAGE
         # ==========================================
 
         usage_data = UsageCreate(
             request_id=request_id,
             organization_id=organization_id,
             team_id=team_id,
-            requested_model=request.model,
+            requested_model=routing.requested_model,
+            selected_model=routing.selected_model,
+            routing_reason=routing.reason,
             actual_model=actual_model,
             provider=provider,
             prompt_tokens=usage["prompt_tokens"],
@@ -145,25 +166,20 @@ class GatewayService:
             cache_hit=False,
         )
 
-        try:
-            await usage_service.record_usage(
-                db=db,
-                usage=usage_data,
-            )
-
-        except SQLAlchemyError:
-            logger.exception(
-                "Failed to persist usage for request %s",
-                request_id,
-            )
+        await self._record_usage(
+            db=db,
+            usage=usage_data,
+        )
 
         # ==========================================
-        # 4. BUILD FINAL RESPONSE
+        # 5. BUILD FINAL RESPONSE
         # ==========================================
 
         chat_response = ChatResponse(
             request_id=str(request_id),
-            requested_model=request.model,
+            requested_model=routing.requested_model,
+            selected_model=routing.selected_model,
+            routing_reason=routing.reason,
             actual_model=actual_model,
             content=response["choices"][0]["message"]["content"],
             usage=TokenUsage(
@@ -177,7 +193,7 @@ class GatewayService:
         )
 
         # ==========================================
-        # 5. STORE SUCCESSFUL RESPONSE IN REDIS
+        # 6. STORE SUCCESSFUL RESPONSE IN REDIS
         # ==========================================
 
         if cache_key is not None:
@@ -187,6 +203,28 @@ class GatewayService:
             )
 
         return chat_response
+
+    # ==============================================
+    # 7. FAIL-OPEN USAGE PERSISTENCE
+    # ==============================================
+
+    async def _record_usage(
+        self,
+        db: AsyncSession,
+        usage: UsageCreate,
+    ) -> None:
+
+        try:
+            await usage_service.record_usage(
+                db=db,
+                usage=usage,
+            )
+
+        except SQLAlchemyError:
+            logger.exception(
+                "Failed to persist usage for request %s",
+                usage.request_id,
+            )
 
 
 gateway_service = GatewayService()

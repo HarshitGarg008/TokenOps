@@ -83,4 +83,7 @@ export interface UsageLog {
   created_at: string;
 
   cache_hit: boolean;
+
+  selected_model: string | null;
+  routing_reason: string | null;
 }

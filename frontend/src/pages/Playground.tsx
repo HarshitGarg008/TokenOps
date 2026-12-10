@@ -40,19 +40,28 @@ import { Label } from "@/components/ui/label";
 
 const MODELS = [
   {
+    id: "auto",
+    label: "Auto — Intelligent Routing",
+    description:
+      "Automatically selects a model based on request complexity",
+  },
+  {
     id: "fast-model",
     label: "Fast Model",
-    description: "Low latency and lightweight tasks",
+    description:
+      "Low latency and lightweight tasks",
   },
   {
     id: "smart-model",
     label: "Smart Model",
-    description: "Complex reasoning and detailed responses",
+    description:
+      "Complex reasoning and detailed responses",
   },
   {
     id: "gemini-model",
     label: "Gemini Model",
-    description: "Google Gemini inference",
+    description:
+      "Google Gemini inference",
   },
 ];
 
@@ -72,21 +81,46 @@ function ResponseMetrics({
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
 
-        <span>{metrics.requested_model}</span>
+  <span>{metrics.requested_model}</span>
 
+  {metrics.selected_model &&
+    metrics.selected_model !== metrics.requested_model && (
+      <>
         <ArrowRight className="size-3" />
 
-        <span className="text-indigo-300">
-          {metrics.actual_model}
+        <span className="font-medium text-indigo-400">
+          {metrics.selected_model}
         </span>
+      </>
+    )}
 
-        {metrics.cache_hit && (
-            <span className="inline-flex rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-                Redis Cache Hit
-            </span>
-        )}
+  <ArrowRight className="size-3" />
 
-      </div>
+  <span className="text-indigo-300">
+    {metrics.actual_model}
+  </span>
+
+  {metrics.requested_model === "auto" && (
+    <span className="rounded-full bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-400">
+      Auto Routed
+    </span>
+  )}
+
+  {metrics.cache_hit && (
+    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+      Redis Cache Hit
+    </span>
+  )}
+
+</div>
+
+{metrics.requested_model === "auto" &&
+  metrics.routing_reason && (
+    <p className="text-xs text-slate-500">
+      Routing reason:{" "}
+      {metrics.routing_reason.replaceAll("_", " ")}
+    </p>
+  )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
@@ -141,7 +175,7 @@ function ResponseMetrics({
 }
 
 function PlaygroundWorkspace() {
-  const [model, setModel] = useState("fast-model");
+  const [model, setModel] = useState("auto");
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
 

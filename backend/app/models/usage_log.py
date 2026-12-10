@@ -148,3 +148,13 @@ class UsageLog(Base):
         default=False,
         server_default="false",
     )
+
+    selected_model: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    routing_reason: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )

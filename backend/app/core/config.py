@@ -65,6 +65,23 @@ class Settings(BaseSettings):
         ge=1,
     )
 
+    AUTO_ROUTING_ENABLED: bool = True
+
+    ROUTING_COMPLEX_INPUT_CHARS: int = Field(
+        default=2000,
+        ge=1,
+    )
+
+    ROUTING_LONG_INPUT_CHARS: int = Field(
+        default=12000,
+        ge=1,
+    )
+
+    ROUTING_COMPLEX_OUTPUT_TOKENS: int = Field(
+        default=2048,
+        ge=1,
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:
