@@ -8,6 +8,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -139,4 +140,11 @@ class UsageLog(Base):
         server_default=func.now(),
         nullable=False,
         index=True,
+    )
+
+    cache_hit: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
     )

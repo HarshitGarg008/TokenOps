@@ -24,6 +24,8 @@ function UsageTable() {
   return (
     <div className="space-y-6">
 
+      {/* Header */}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
 
         <div>
@@ -50,6 +52,8 @@ function UsageTable() {
         </Button>
 
       </div>
+
+      {/* Usage table */}
 
       <section className="overflow-hidden rounded-xl border border-slate-800 bg-[#111827]">
 
@@ -101,9 +105,13 @@ function UsageTable() {
                     className="border-t border-slate-800 hover:bg-slate-800/30"
                   >
 
+                    {/* Timestamp */}
+
                     <td className="whitespace-nowrap p-4 text-slate-400">
                       {new Date(log.created_at).toLocaleString()}
                     </td>
+
+                    {/* Request ID */}
 
                     <td
                       className="p-4 font-mono text-xs"
@@ -112,21 +120,39 @@ function UsageTable() {
                       {log.request_id.slice(0, 8)}...
                     </td>
 
+                    {/* Requested model */}
+
                     <td className="whitespace-nowrap p-4">
                       {log.requested_model}
                     </td>
+
+                    {/* Actual model */}
 
                     <td className="whitespace-nowrap p-4">
                       {log.actual_model ?? "—"}
                     </td>
 
-                    <td className="p-4 capitalize">
-                      {log.provider ?? "Unknown"}
+                    {/* Provider / Redis cache */}
+
+                    <td className="whitespace-nowrap p-4 capitalize">
+
+                      {log.cache_hit ? (
+                        <span className="font-medium text-indigo-400">
+                          Redis
+                        </span>
+                      ) : (
+                        log.provider ?? "Unknown"
+                      )}
+
                     </td>
+
+                    {/* Tokens */}
 
                     <td className="p-4">
                       {log.total_tokens?.toLocaleString() ?? "—"}
                     </td>
+
+                    {/* Cost */}
 
                     <td className="p-4 text-emerald-400">
                       {log.cost_usd === null
@@ -134,22 +160,46 @@ function UsageTable() {
                         : `$${Number(log.cost_usd).toFixed(6)}`}
                     </td>
 
-                    <td className="whitespace-nowrap p-4">
-                      {log.latency_ms.toFixed(0)} ms
-                    </td>
+                    {/* Latency */}
 
-                    <td className="p-4">
+                    <td className="whitespace-nowrap p-4">
 
                       <span
-                        title={log.error_code ?? undefined}
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          log.status === "success"
-                            ? "bg-emerald-500/10 text-emerald-400"
-                            : "bg-red-500/10 text-red-400"
-                        }`}
+                        className={
+                          log.cache_hit
+                            ? "font-medium text-emerald-400"
+                            : ""
+                        }
                       >
-                        {log.status}
+                        {log.latency_ms.toFixed(0)} ms
                       </span>
+
+                    </td>
+
+                    {/* Status and cache-hit indicator */}
+
+                    <td className="whitespace-nowrap p-4">
+
+                      <div className="flex items-center gap-2">
+
+                        <span
+                          title={log.error_code ?? undefined}
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            log.status === "success"
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : "bg-red-500/10 text-red-400"
+                          }`}
+                        >
+                          {log.status}
+                        </span>
+
+                        {log.cache_hit && (
+                          <span className="rounded-full bg-indigo-500/10 px-2 py-1 text-xs font-medium text-indigo-400">
+                            Cached
+                          </span>
+                        )}
+
+                      </div>
 
                     </td>
 
@@ -162,6 +212,8 @@ function UsageTable() {
 
           </div>
         )}
+
+        {/* Pagination */}
 
         <div className="flex items-center justify-between border-t border-slate-800 p-4">
 

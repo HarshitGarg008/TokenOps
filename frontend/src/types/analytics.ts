@@ -81,4 +81,6 @@ export interface UsageLog {
   status: string;
   error_code: string | null;
   created_at: string;
+
+  cache_hit: boolean;
 }

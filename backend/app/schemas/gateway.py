@@ -40,3 +40,5 @@ class ChatResponse(BaseModel):
     usage: TokenUsage
     latency_ms: float
     estimated_cost_usd: float | None = None
+
+    cache_hit: bool = False

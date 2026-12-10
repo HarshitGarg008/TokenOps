@@ -24,6 +24,8 @@ class UsageCreate(BaseModel):
     organization_id: UUID | None = None
     team_id: UUID | None = None
 
+    cache_hit: bool = False
+
 
 class UsageResponse(UsageCreate):
     id: UUID

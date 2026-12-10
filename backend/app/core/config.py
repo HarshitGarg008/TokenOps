@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     JWT_ISSUER: str = "tokenops"
     JWT_AUDIENCE: str = "tokenops-api"
 
+    REDIS_URL: str = "redis://127.0.0.1:6379/0"
+
+    CACHE_ENABLED: bool = True
+    CACHE_TTL_SECONDS: int = 3600
+
 
 @lru_cache
 def get_settings() -> Settings:
