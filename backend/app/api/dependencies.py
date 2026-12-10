@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Response, status
 from fastapi.security import (
     APIKeyHeader,
     HTTPAuthorizationCredentials,
@@ -12,7 +12,12 @@ from fastapi.security import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.permissions import OrganizationRole
+from app.core.rate_limiter import (
+    RateLimiterUnavailableError,
+    rate_limiter,
+)
 from app.core.security import decode_access_token, hash_api_key
 from app.db.session import get_db
 from app.models.api_key import APIKey
@@ -244,4 +249,54 @@ async def get_current_api_key(
 CurrentAPIKey = Annotated[
     APIKey,
     Depends(get_current_api_key),
+]
+
+
+async def enforce_rate_limit(
+    api_key: CurrentAPIKey,
+    response: Response,
+) -> APIKey:
+
+    if not settings.RATE_LIMIT_ENABLED:
+        return api_key
+
+    try:
+        result = await rate_limiter.check(
+            api_key_id=api_key.id,
+        )
+
+    except RateLimiterUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Rate limiting service temporarily unavailable",
+            headers={
+                "Retry-After": "5",
+            },
+        ) from exc
+
+    headers = {
+        "X-RateLimit-Limit": str(result.limit),
+        "X-RateLimit-Remaining": str(result.remaining),
+        "X-RateLimit-Reset": str(result.retry_after),
+    }
+
+    if not result.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="API rate limit exceeded",
+            headers={
+                **headers,
+                "Retry-After": str(result.retry_after),
+            },
+        )
+
+    for name, value in headers.items():
+        response.headers[name] = value
+
+    return api_key
+
+
+RateLimitedAPIKey = Annotated[
+    APIKey,
+    Depends(enforce_rate_limit),
 ]

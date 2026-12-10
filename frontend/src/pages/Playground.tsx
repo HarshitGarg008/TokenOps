@@ -286,7 +286,21 @@ function PlaygroundWorkspace() {
           toast.error("API key is invalid or revoked");
 
         } else if (status === 429) {
-          toast.error("Rate limit exceeded. Try again later.");
+          const retryAfter = Number(
+    error.response?.headers["retry-after"]
+  );
+
+  toast.error(
+    Number.isFinite(retryAfter) && retryAfter > 0
+      ? `Rate limit exceeded. Try again in ${retryAfter} seconds.`
+      : "Rate limit exceeded. Try again later."
+  );
+
+} else if (status === 503) {
+
+  toast.error(
+    "Gateway temporarily unavailable. Please try again shortly."
+  );
 
         } else if (status === 502 || status === 504) {
           toast.error("LLM provider unavailable or timed out");

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -51,6 +52,18 @@ class Settings(BaseSettings):
 
     CACHE_ENABLED: bool = True
     CACHE_TTL_SECONDS: int = 3600
+
+    RATE_LIMIT_ENABLED: bool = True
+
+    RATE_LIMIT_REQUESTS: int = Field(
+        default=60,
+        ge=1,
+    )
+
+    RATE_LIMIT_WINDOW_SECONDS: int = Field(
+        default=60,
+        ge=1,
+    )
 
 
 @lru_cache

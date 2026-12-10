@@ -5,7 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import CurrentAPIKey
+from app.api.dependencies import RateLimitedAPIKey
 from app.db.session import get_db
 from app.schemas.gateway import ChatRequest, ChatResponse
 from app.services.gateway_service import gateway_service
@@ -22,7 +22,7 @@ router = APIRouter(
 async def chat(
     request: ChatRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
-    api_key: CurrentAPIKey,
+    api_key: RateLimitedAPIKey,
 ) -> ChatResponse:
 
     try:
