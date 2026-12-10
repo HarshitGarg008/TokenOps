@@ -15,6 +15,7 @@ from app.schemas.gateway import (
     TokenUsage,
 )
 from app.schemas.usage import UsageCreate
+from app.services.budget_service import budget_service
 from app.services.usage_service import usage_service
 
 logger = logging.getLogger(__name__)
@@ -124,9 +125,17 @@ class GatewayService:
                 "Cache MISS for request %s",
                 request_id,
             )
+        # ==========================================
+        # 3. ENFORCE ORGANIZATION BUDGET
+        # ==========================================
+
+        await budget_service.enforce_budget(
+            db=db,
+            organization_id=organization_id,
+        )
 
         # ==========================================
-        # 3. CALL LITELLM GATEWAY
+        # 4. CALL LITELLM GATEWAY
         # ==========================================
 
         response = await gateway_client.chat_completion(routed_request.model_dump())

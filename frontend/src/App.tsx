@@ -24,6 +24,8 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 
 import Playground from "@/pages/Playground";
 
+import Budgets from "@/pages/Budgets";
+
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -94,6 +96,11 @@ export default function App() {
         <Route
           path="*"
           element={<Navigate to="/dashboard" replace />}
+        />
+
+        <Route
+          path="/budgets"
+          element={<Budgets />}
         />
 
       </Routes>

@@ -319,7 +319,15 @@ function PlaygroundWorkspace() {
         if (status === 401) {
           toast.error("API key is invalid or revoked");
 
-        } else if (status === 429) {
+        }else if (status === 402) {
+
+  toast.error(
+    typeof detail === "string"
+      ? detail
+      : "Organization monthly AI budget exhausted"
+  );
+
+} else if (status === 429) {
           const retryAfter = Number(
     error.response?.headers["retry-after"]
   );
@@ -363,6 +371,10 @@ function PlaygroundWorkspace() {
       void queryClient.invalidateQueries({
         queryKey: ["usage"],
       });
+
+      void queryClient.invalidateQueries({
+  queryKey: ["budget"],
+});
     }
   }
 

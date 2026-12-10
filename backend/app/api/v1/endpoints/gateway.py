@@ -2,12 +2,16 @@ import logging
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import RateLimitedAPIKey
 from app.db.session import get_db
 from app.schemas.gateway import ChatRequest, ChatResponse
+from app.services.budget_service import (
+    BudgetExceededError,
+    BudgetPricingUnavailableError,
+)
 from app.services.gateway_service import gateway_service
 
 logger = logging.getLogger(__name__)
@@ -32,6 +36,17 @@ async def chat(
             organization_id=api_key.organization_id,
             team_id=api_key.team_id,
         )
+    except BudgetExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=str(exc),
+        ) from exc
+
+    except BudgetPricingUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     except httpx.TimeoutException as exc:
         logger.warning("Gateway request timed out")

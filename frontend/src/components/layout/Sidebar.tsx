@@ -53,12 +53,16 @@ const navigation = [
     path: "/api-keys",
     icon: KeyRound,
   },
+  {
+  name: "Budgets",
+  path: "/budgets",
+  icon: Wallet,
+  },
 ];
 
 const upcoming = [
   { name: "Knowledge Base", icon: Database },
   { name: "AI Agents", icon: BrainCircuit },
-  { name: "Budgets", icon: Wallet },
 ];
 
 export default function Sidebar() {
