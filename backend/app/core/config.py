@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
@@ -84,9 +85,9 @@ class Settings(BaseSettings):
 
     # Knowledge Base / RAG
 
-    RAG_EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    RAG_EMBEDDING_MODEL: str = "text-embedding-3-small"
 
-    RAG_EMBEDDING_DIMENSIONS: int = 384
+    RAG_EMBEDDING_DIMENSIONS: int = 1536
 
     RAG_CHUNK_SIZE: int = 500
 
@@ -95,6 +96,21 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = 5
 
     RAG_MAX_FILE_SIZE_MB: int = 10
+
+    RAG_MAX_PAGES: int = 200
+
+    RAG_MAX_CHUNKS: int = 5000
+
+    RAG_EMBEDDING_BATCH_SIZE: int = 64
+
+    RAG_EMBEDDING_TIMEOUT: int = 60
+
+    RAG_EMBEDDING_MAX_RETRIES: int = 3
+
+    RAG_EMBEDDING_COST_PER_MILLION_TOKENS: Decimal = Decimal("0.02")
+
+    # OpenAI configuration
+    OPENAI_API_KEY: str = ""
 
 
 @lru_cache

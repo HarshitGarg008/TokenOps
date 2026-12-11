@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     auth,
     budgets,
     gateway,
+    knowledge,
     organizations,
     usage,
 )
@@ -19,6 +20,7 @@ api_router.include_router(analytics.router)
 api_router.include_router(organizations.router)
 api_router.include_router(api_keys.router)
 api_router.include_router(budgets.router)
+api_router.include_router(knowledge.router)
 
 ## Our available APIs are now:
 ## Method	Endpoint	            Purpose

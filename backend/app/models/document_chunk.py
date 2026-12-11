@@ -71,7 +71,7 @@ class DocumentChunk(Base):
     )
 
     embedding: Mapped[list[float] | None] = mapped_column(
-        Vector(384),
+        Vector(1536),
         nullable=True,
     )
 

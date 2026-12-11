@@ -8,6 +8,8 @@ from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.models.organization import Organization
 
+EMBEDDING_DIMENSIONS = 1536
+
 
 @pytest.fixture
 def document_data(organization):
@@ -79,7 +81,7 @@ async def test_store_embedding(
     db.add(document)
     await db.flush()
 
-    embedding = [0.1] * 384
+    embedding = [0.1] * EMBEDDING_DIMENSIONS
 
     chunk = DocumentChunk(
         organization_id=document.organization_id,
@@ -95,7 +97,7 @@ async def test_store_embedding(
     await db.refresh(chunk)
 
     assert chunk.embedding is not None
-    assert len(chunk.embedding) == 384
+    assert len(chunk.embedding) == EMBEDDING_DIMENSIONS
 
 
 @pytest.mark.asyncio
@@ -214,9 +216,9 @@ async def test_vector_similarity_search(
     db.add(document)
     await db.flush()
 
-    vector_a = [1.0] + [0.0] * 383
+    vector_a = [1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1)
 
-    vector_b = [0.0, 1.0] + [0.0] * 382
+    vector_b = [0.0, 1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)
 
     chunks = [
         DocumentChunk(
