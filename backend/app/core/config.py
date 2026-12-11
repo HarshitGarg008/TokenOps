@@ -82,6 +82,20 @@ class Settings(BaseSettings):
         ge=1,
     )
 
+    # Knowledge Base / RAG
+
+    RAG_EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+
+    RAG_EMBEDDING_DIMENSIONS: int = 384
+
+    RAG_CHUNK_SIZE: int = 500
+
+    RAG_CHUNK_OVERLAP: int = 100
+
+    RAG_TOP_K: int = 5
+
+    RAG_MAX_FILE_SIZE_MB: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:

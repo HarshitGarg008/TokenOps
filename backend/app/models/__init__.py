@@ -2,6 +2,8 @@
 
 from app.models.api_key import APIKey
 from app.models.auth_session import AuthSession
+from app.models.document import Document
+from app.models.document_chunk import DocumentChunk
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.refresh_token import RefreshToken
@@ -13,6 +15,8 @@ from app.models.user import User
 __all__ = [
     "APIKey",
     "AuthSession",
+    "Document",
+    "DocumentChunk",
     "Organization",
     "OrganizationMember",
     "RefreshToken",
