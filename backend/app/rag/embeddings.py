@@ -27,7 +27,7 @@ class EmbeddingEngine:
                 request_timeout=settings.RAG_EMBEDDING_TIMEOUT,
             )
 
-            return self._client
+        return self._client
 
     def count_tokens(self, texts: list[str]) -> int:
 

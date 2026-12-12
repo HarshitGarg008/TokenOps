@@ -109,6 +109,16 @@ class Settings(BaseSettings):
 
     RAG_EMBEDDING_COST_PER_MILLION_TOKENS: Decimal = Decimal("0.02")
 
+    # RAG retrieval
+    RAG_SEARCH_CANDIDATES: int = 20
+    RAG_RRF_K: int = 60
+    RAG_MAX_CONTEXT_CHARS: int = 16000
+    RAG_MAX_QUESTION_LENGTH: int = 2000
+
+    # RAG generation
+    RAG_GENERATION_MODEL: str = "smart-model"
+    RAG_GENERATION_MAX_TOKENS: int = 1024
+
     # OpenAI configuration
     OPENAI_API_KEY: str = ""
 

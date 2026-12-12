@@ -1,0 +1,27 @@
+TokenOps Enterprise AI Usage Policy
+
+1. Monthly AI Budget
+Every engineering team has a monthly AI expenditure limit of $500.
+Budget warnings are triggered at 80% utilization.
+
+2. Model Selection
+The fast-model should be used for simple classification,
+summarization and routine tasks.
+The smart-model should be used for complex reasoning
+and software development.
+
+3. Caching Policy
+Deterministic LLM responses should be cached using Redis.
+The default cache TTL is 3600 seconds.
+
+4. Security Policy
+API keys must never be committed to Git repositories.
+Each team must use its own organization-scoped API key.
+
+5. Knowledge Base Policy
+Enterprise documents must remain isolated between organizations.
+Cross-tenant document retrieval is prohibited.
+
+6. Incident Management
+Provider failures should trigger automatic fallback
+to an approved alternative model.

@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -20,6 +21,8 @@ from app.core.config import settings
 from app.schemas.knowledge import (
     DocumentChunkResponse,
     DocumentResponse,
+    RAGQueryRequest,
+    RAGQueryResponse,
 )
 from app.services.budget_service import (
     BudgetExceededError,
@@ -34,6 +37,7 @@ from app.services.embedding_service import (
 from app.services.knowledge_service import (
     knowledge_service,
 )
+from app.services.rag_service import rag_service
 
 router = APIRouter(
     prefix="/organizations/{organization_id}/knowledge",
@@ -231,3 +235,62 @@ async def delete_document(
         )
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/query",
+    response_model=RAGQueryResponse,
+)
+async def query_knowledge_base(
+    request: RAGQueryRequest,
+    db: DatabaseSession,
+    membership: AdminMembership,
+):
+
+    try:
+        return await rag_service.query(
+            db=db,
+            organization_id=membership.organization_id,
+            request=request,
+        )
+
+    except BudgetExceededError as exc:
+        raise HTTPException(
+            status_code=402,
+            detail="Organization budget exceeded.",
+        ) from exc
+
+    except BudgetPricingUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Budget pricing information unavailable.",
+        ) from exc
+
+    except ValueError as exc:
+        await db.rollback()
+
+        logger.warning(
+            "Invalid RAG request or configuration: %s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid question or RAG configuration.",
+        ) from exc
+
+    except HTTPException:
+        raise
+
+    except Exception as exc:
+        await db.rollback()
+
+        logger.exception("RAG query failed.")
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate knowledge base answer.",
+        ) from exc
+
+
+logger = logging.getLogger(__name__)

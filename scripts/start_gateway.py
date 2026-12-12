@@ -1,13 +1,11 @@
 import os
-import sys
+import shutil
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Define the project root directory first
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-# Load environment variables
 load_dotenv(ROOT_DIR / ".env", override=True)
 
 # Prevent SQLAlchemy's database URL from interfering with LiteLLM
@@ -25,18 +23,37 @@ for key in required_keys:
     if not value:
         raise RuntimeError(f"{key} is missing")
 
-    print(f"{key}: Loaded ({len(value)} characters)", flush=True)
+    print(
+        f"{key}: Loaded ({len(value)} characters)",
+        flush=True,
+    )
 
+# Dynamically locate LiteLLM
+litellm_executable = shutil.which("litellm")
+
+if litellm_executable is None:
+    raise RuntimeError(
+        "LiteLLM executable not found. "
+        "Run: uv add 'litellm[proxy]'"
+    )
+
+config_path = ROOT_DIR / "infrastructure/litellm/config.yaml"
+
+if not config_path.is_file():
+    raise FileNotFoundError(
+        f"LiteLLM configuration not found: {config_path}"
+    )
+
+print(f"LiteLLM executable: {litellm_executable}", flush=True)
+print(f"Configuration: {config_path}", flush=True)
 print("Starting TokenOps LiteLLM Gateway...", flush=True)
 
-litellm_executable = Path(sys.executable).parent / "litellm"
-
 os.execv(
-    str(litellm_executable),
+    litellm_executable,
     [
-        str(litellm_executable),
+        litellm_executable,
         "--config",
-        str(ROOT_DIR / "infrastructure/litellm/config.yaml"),
+        str(config_path),
         "--host",
         "127.0.0.1",
         "--port",
