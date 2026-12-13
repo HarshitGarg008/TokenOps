@@ -20,6 +20,7 @@ import {
   Clock,
   ArrowRight,
   Square,
+  RotateCcw,
 } from "lucide-react";
 
 import axios from "axios";
@@ -37,6 +38,8 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+import { useSessionStorage } from "@/hooks/useSessionStorage";
 
 const MODELS = [
   {
@@ -175,18 +178,43 @@ function ResponseMetrics({
 }
 
 function PlaygroundWorkspace() {
-  const [model, setModel] = useState("auto");
+  const { organization } = useAuth();
+
+  const storagePrefix =
+    `tokenops:playground:${organization?.id}`;
+
+  // API key remains in memory only.
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
 
-  const [temperature, setTemperature] = useState(0.7);
-  const [maxTokens, setMaxTokens] = useState(512);
-
-  const [systemPrompt, setSystemPrompt] = useState(
-    "You are a helpful AI assistant."
+  // Persistent configuration.
+  const [model, setModel] = useSessionStorage(
+    `${storagePrefix}:model`,
+    "auto"
   );
 
-  const [messages, setMessages] = useState<PlaygroundMessage[]>([]);
+  const [temperature, setTemperature] =
+    useSessionStorage(
+      `${storagePrefix}:temperature`,
+      0.7
+    );
+
+  const [maxTokens, setMaxTokens] =
+    useSessionStorage(
+      `${storagePrefix}:maxTokens`,
+      512
+    );
+
+  const [systemPrompt, setSystemPrompt] =
+    useSessionStorage(
+      `${storagePrefix}:systemPrompt`,
+      "You are a helpful AI assistant."
+    );
+
+  // Conversation state.
+  const [messages, setMessages] =
+    useState<PlaygroundMessage[]>([]);
+
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -386,6 +414,18 @@ function PlaygroundWorkspace() {
 
     toast.success("Conversation cleared");
   }
+  function resetConfiguration() {
+  if (loading) return;
+
+  setModel("auto");
+  setTemperature(0.7);
+  setMaxTokens(512);
+  setSystemPrompt(
+    "You are a helpful AI assistant."
+  );
+
+  toast.success("Configuration reset to defaults");
+}
 
   return (
     <div className="space-y-6">
@@ -599,6 +639,25 @@ function PlaygroundWorkspace() {
             <div className="flex justify-between text-xs text-slate-500">
               <span>Precise</span>
               <span>Creative</span>
+              <div
+  className={`rounded-lg border p-3 text-xs ${
+    temperature === 0
+      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+      : "border-amber-500/20 bg-amber-500/10 text-amber-400"
+  }`}
+>
+  <p className="font-medium">
+    {temperature === 0
+      ? "Redis Cache Eligible"
+      : "Redis Cache Bypassed"}
+  </p>
+
+  <p className="mt-1 opacity-80">
+    {temperature === 0
+      ? "Identical requests may be served from Redis when caching is enabled."
+      : "Set temperature to 0 to make requests eligible for response caching."}
+  </p>
+</div>
             </div>
 
           </div>
@@ -651,6 +710,20 @@ function PlaygroundWorkspace() {
             />
 
           </div>
+
+          <div className="border-t border-slate-800 pt-4">
+  <Button
+    type="button"
+    variant="outline"
+    size="sm"
+    disabled={loading}
+    onClick={resetConfiguration}
+    className="w-full"
+  >
+    <RotateCcw className="mr-2 size-4" />
+    Reset Configuration
+  </Button>
+</div>
 
         </aside>
 

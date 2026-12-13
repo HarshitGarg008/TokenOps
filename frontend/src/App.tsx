@@ -26,6 +26,9 @@ import Playground from "@/pages/Playground";
 
 import Budgets from "@/pages/Budgets";
 
+import KnowledgeBase from "@/pages/KnowledgeBase";
+import KnowledgeAssistant from "@/pages/KnowledgeAssistant";
+
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -86,6 +89,10 @@ export default function App() {
 
           <Route path="/playground" element={<Playground />} />
 
+          <Route path="knowledge" element={<KnowledgeBase />} />
+
+          <Route path="knowledge-assistant" element={<KnowledgeAssistant />} />
+
         </Route>
 
         <Route
@@ -101,6 +108,11 @@ export default function App() {
         <Route
           path="/budgets"
           element={<Budgets />}
+        />
+
+        <Route
+          path="knowledge"
+          element={<KnowledgeBase />}
         />
 
       </Routes>

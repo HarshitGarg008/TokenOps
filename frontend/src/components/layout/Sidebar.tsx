@@ -54,14 +54,23 @@ const navigation = [
     icon: KeyRound,
   },
   {
-  name: "Budgets",
-  path: "/budgets",
-  icon: Wallet,
+    name: "Budgets",
+    path: "/budgets",
+    icon: Wallet,
+  },
+  {
+    name: "Knowledge Base",
+    path: "/knowledge",
+    icon: Database,
+  },
+  {
+    name: "Knowledge Assistant",
+    path: "/knowledge-assistant",
+    icon: BrainCircuit,
   },
 ];
 
 const upcoming = [
-  { name: "Knowledge Base", icon: Database },
   { name: "AI Agents", icon: BrainCircuit },
 ];
 

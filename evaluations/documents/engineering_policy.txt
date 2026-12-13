@@ -1,0 +1,23 @@
+TokenOps Engineering AI Policy
+
+The monthly engineering AI budget is $500.
+
+Budget alerts are triggered when spending reaches
+80 percent of the monthly allocation.
+
+Routine classification tasks should use fast-model.
+
+Complex reasoning tasks should use smart-model.
+
+API keys must never be committed to source control.
+
+All uploaded documents are isolated by organization.
+
+Only the engineering manager can approve budget
+increase requests.
+
+Knowledge base retrieval uses semantic vector search,
+keyword search and Reciprocal Rank Fusion.
+
+Redis response caching is available for eligible
+identical gateway requests with temperature set to zero.
