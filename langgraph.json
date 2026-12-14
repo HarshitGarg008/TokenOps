@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "tokenops_agent": "./backend/app/agents/studio.py:graph"
+  },
+  "env": ".env"
+}
