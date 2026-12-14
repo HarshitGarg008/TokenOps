@@ -15,12 +15,14 @@ from app.agents.schemas import (
     AgentInput,
 )
 from app.agents.state import AgentState
+from app.agents.tools import register_default_tools
 
 logger = logging.getLogger(__name__)
 
 
 class AgentExecutionEngine:
     def __init__(self):
+        register_default_tools()
         self.graph = AgentGraphBuilder().build()
 
     @staticmethod

@@ -8,7 +8,10 @@ from app.agents.state import (
     AgentExecutionStep,
     AgentName,
     AgentState,
+    ToolExecutionResult,
 )
+from app.agents.tools.base import ToolContext
+from app.agents.tools.executor import tool_executor
 
 
 class BaseAgent(ABC):
@@ -53,3 +56,25 @@ class BaseAgent(ABC):
             "step_count": 1,
             "total_node_latency_ms": latency_ms,
         }
+
+    async def execute_tool(
+        self,
+        *,
+        state: AgentState,
+        tool_name: str,
+        arguments: dict[str, object],
+    ) -> ToolExecutionResult:
+
+        context = ToolContext(
+            organization_id=state["organization_id"],
+            user_id=state["user_id"],
+            team_id=state["team_id"],
+            agent_name=self.name,
+            run_id=state["run_id"],
+        )
+
+        return await tool_executor.execute(
+            tool_name=tool_name,
+            arguments=arguments,
+            context=context,
+        )
