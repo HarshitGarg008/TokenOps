@@ -15,11 +15,12 @@ class RAGAgent(SpecializedAgent):
         state: AgentState,
     ) -> AgentResult:
 
-        if len(state["objective"]) > 2000:
+        question = state.get("agent_task") or state["objective"]
+
+        if len(question) > 2000:
             return AgentResult(
                 content=(
-                    "The knowledge query exceeds "
-                    "the supported 2000-character limit."
+                    "The knowledge query exceeds the supported 2000-character limit."
                 ),
                 errors=[
                     self.build_error(
@@ -33,7 +34,7 @@ class RAGAgent(SpecializedAgent):
             state=state,
             tool_name="query_knowledge",
             arguments={
-                "question": state["objective"],
+                "question": question,
                 "top_k": 5,
             },
         )
@@ -41,26 +42,20 @@ class RAGAgent(SpecializedAgent):
         if not result["success"]:
             return AgentResult(
                 content=(
-                    "The knowledge base query failed. "
-                    "A grounded answer is unavailable."
+                    "The knowledge base query failed. A grounded answer is unavailable."
                 ),
                 tool_results=[result],
                 errors=[
                     self.build_error(
                         error_type="KnowledgeQueryFailure",
-                        message=(
-                            result["error"]
-                            or "Knowledge query failed"
-                        ),
+                        message=(result["error"] or "Knowledge query failed"),
                     )
                 ],
             )
 
         data = result["result"]
 
-        answer = str(
-            data.get("answer", "No answer available.")
-        )
+        answer = str(data.get("answer", "No answer available."))
 
         sources = data.get("sources", [])
         cited_ids = data.get("cited_source_ids", [])
@@ -73,10 +68,7 @@ class RAGAgent(SpecializedAgent):
 
             page = source.get("page_number")
 
-            reference = (
-                f"[{source['source_id']}] "
-                f"{source['filename']}"
-            )
+            reference = f"[{source['source_id']}] {source['filename']}"
 
             if page is not None:
                 reference += f", page {page}"
@@ -84,31 +76,19 @@ class RAGAgent(SpecializedAgent):
             references.append(reference)
 
         if references:
-            answer += (
-                "\n\nSources:\n"
-                + "\n".join(references)
-            )
+            answer += "\n\nSources:\n" + "\n".join(references)
 
         return AgentResult(
             content=answer,
             tool_results=[result],
-            prompt_tokens=int(
-                data.get("embedding_tokens", 0)
-            ) + int(
-                data.get("generation_prompt_tokens", 0)
+            prompt_tokens=(
+                int(data.get("embedding_tokens", 0))
+                + int(data.get("generation_prompt_tokens", 0))
             ),
-            completion_tokens=int(
-                data.get("generation_completion_tokens", 0)
-            ),
+            completion_tokens=int(data.get("generation_completion_tokens", 0)),
             cost_microusd=(
-                cost_to_microusd(
-                    data.get("embedding_cost_usd")
-                )
-                + cost_to_microusd(
-                    data.get("generation_cost_usd")
-                )
+                cost_to_microusd(data.get("embedding_cost_usd"))
+                + cost_to_microusd(data.get("generation_cost_usd"))
             ),
-            unknown_cost_calls=int(
-                data.get("total_cost_usd") is None
-            ),
+            unknown_cost_calls=int(data.get("total_cost_usd") is None),
         )

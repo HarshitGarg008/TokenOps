@@ -160,6 +160,14 @@ class ToolExecutor:
                     error="Unexpected tool execution failure",
                     started_at=started_at,
                 )
+            response["reused"] = False
+
+            if response["success"]:
+                response["arguments"] = (
+                    self.registry.get(tool_name)
+                    .validate_arguments(arguments)
+                    .model_dump(mode="json")
+                )
 
             if run is not None:
                 run.end(

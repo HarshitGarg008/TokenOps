@@ -25,7 +25,5 @@ class BudgetAgent(SpecializedAgent):
                 "If costs are unknown, explain that spending "
                 "may be incomplete. Never modify budgets."
             ),
-            tools=(
-                ("get_budget_status", {}),
-            ),
+            tools=(("get_budget_status", {}),),
         )

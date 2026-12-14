@@ -5,6 +5,8 @@ from langchain_core.messages import AIMessage
 
 from app.agents.graph_builder import AgentGraphBuilder
 from app.agents.nodes.base_agent import BaseAgent
+from app.agents.orchestration import ResponseSynthesizer
+from app.agents.supervisor import Supervisor
 
 TEST_ORGANIZATION_ID = "00000000-0000-4000-8000-000000000001"
 TEST_USER_ID = "00000000-0000-4000-8000-000000000002"
@@ -47,6 +49,32 @@ async def mock_agent_execute(self, state):
     }
 
 
+async def mock_supervisor_execute(self, state):
+    return self.execute(state)
+
+
+async def mock_synthesizer_finalize(self, state):
+    final_response = self.fallback(state)
+
+    if state["errors"]:
+        final_response += "\n\nSome execution steps encountered errors."
+
+    if state["step_count"] >= state["max_steps"]:
+        final_response += "\n\nExecution step limit reached."
+
+    all_failed = bool(state["execution_steps"]) and all(
+        step["status"] == "failed" for step in state["execution_steps"]
+    )
+
+    return {
+        "current_agent": "finish",
+        "next_agent": "finish",
+        "status": "failed" if all_failed else "completed",
+        "final_response": final_response,
+        "messages": [AIMessage(content=final_response, name="finish")],
+    }
+
+
 @pytest.fixture
 def graph(monkeypatch):
     monkeypatch.setattr(
@@ -54,6 +82,9 @@ def graph(monkeypatch):
         "aexecute",
         mock_agent_execute,
     )
+
+    monkeypatch.setattr(Supervisor, "aexecute", mock_supervisor_execute)
+    monkeypatch.setattr(ResponseSynthesizer, "finalize", mock_synthesizer_finalize)
 
     return AgentGraphBuilder().build()
 

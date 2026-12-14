@@ -86,6 +86,7 @@ class AgentExecutionEngine:
             execution_steps=state["execution_steps"],
             errors=state["errors"],
             requires_approval=state["requires_approval"],
+            routing_decisions=state["routing_decisions"],
         )
 
     def execute(
@@ -112,9 +113,7 @@ class AgentExecutionEngine:
                 )
             )
 
-        raise RuntimeError(
-            "Use await aexecute() inside an async context"
-        )
+        raise RuntimeError("Use await aexecute() inside an async context")
 
     async def aexecute(
         self,
@@ -140,9 +139,7 @@ class AgentExecutionEngine:
             result = await self.graph.ainvoke(
                 graph_input,
                 config={
-                    "recursion_limit": self._recursion_limit(
-                        request.max_steps
-                    ),
+                    "recursion_limit": self._recursion_limit(request.max_steps),
                 },
             )
 
@@ -164,9 +161,7 @@ class AgentExecutionEngine:
                 type(exc).__name__,
             )
 
-            raise AgentWorkflowError(
-                "Agent workflow execution failed"
-            ) from exc
+            raise AgentWorkflowError("Agent workflow execution failed") from exc
 
 
 agent_execution_engine = AgentExecutionEngine()

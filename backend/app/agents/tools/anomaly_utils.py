@@ -12,7 +12,7 @@ def detect_spikes(
         return anomalies
 
     for index in range(7, len(values)):
-        baseline = values[max(0, index - 14):index]
+        baseline = values[max(0, index - 14) : index]
 
         average = mean(baseline)
         deviation = pstdev(baseline)
@@ -20,27 +20,29 @@ def detect_spikes(
 
         if deviation == 0:
             if current > average:
-                anomalies.append({
-                    "index": index,
-                    "value": current,
-                    "baseline_mean": average,
-                    "z_score": None,
-                    "reason": "increase_from_constant_baseline",
-                })
+                anomalies.append(
+                    {
+                        "index": index,
+                        "value": current,
+                        "baseline_mean": average,
+                        "z_score": None,
+                        "reason": "increase_from_constant_baseline",
+                    }
+                )
 
             continue
 
-        z_score = (
-            current - average
-        ) / deviation
+        z_score = (current - average) / deviation
 
         if z_score >= threshold:
-            anomalies.append({
-                "index": index,
-                "value": current,
-                "baseline_mean": average,
-                "z_score": round(z_score, 2),
-                "reason": "statistical_spike",
-            })
+            anomalies.append(
+                {
+                    "index": index,
+                    "value": current,
+                    "baseline_mean": average,
+                    "z_score": round(z_score, 2),
+                    "reason": "statistical_spike",
+                }
+            )
 
     return anomalies

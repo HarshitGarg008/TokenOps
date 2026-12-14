@@ -3,10 +3,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from time import perf_counter
+from uuid import uuid4
 
 from langchain_core.messages import AIMessage
 
 from app.agents.llm import agent_llm, cost_to_microusd
+from app.agents.orchestration import select_tools
 from app.agents.state import (
     AgentError,
     AgentExecutionStep,
@@ -16,21 +18,31 @@ from app.agents.state import (
 )
 from app.agents.tools.base import ToolContext
 from app.agents.tools.executor import tool_executor
+from app.agents.tools.registry import tool_registry
 
 logger = logging.getLogger(__name__)
+
+
+REUSABLE_TOOLS = frozenset(
+    {
+        "get_usage_summary",
+        "get_cost_by_model",
+        "get_cost_by_provider",
+        "get_daily_usage",
+        "get_latency",
+        "get_token_distribution",
+        "get_budget_status",
+    }
+)
 
 
 @dataclass
 class AgentResult:
     content: str
 
-    tool_results: list[ToolExecutionResult] = field(
-        default_factory=list
-    )
+    tool_results: list[ToolExecutionResult] = field(default_factory=list)
 
-    errors: list[AgentError] = field(
-        default_factory=list
-    )
+    errors: list[AgentError] = field(default_factory=list)
 
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -86,10 +98,7 @@ class BaseAgent(ABC):
             )
 
             result = AgentResult(
-                content=(
-                    f"{self.name} could not complete "
-                    "its analysis."
-                ),
+                content=(f"{self.name} could not complete its analysis."),
                 errors=[
                     self.build_error(
                         error_type=type(exc).__name__,
@@ -128,19 +137,13 @@ class BaseAgent(ABC):
         started_at: float,
     ) -> dict:
 
-        latency_ms = (
-            perf_counter() - started_at
-        ) * 1000
+        latency_ms = (perf_counter() - started_at) * 1000
 
         execution_step = AgentExecutionStep(
             step_number=state["step_count"] + 1,
             agent_name=self.name,
             action="agent_execution",
-            status=(
-                "failed"
-                if result.errors
-                else "completed"
-            ),
+            status=("failed" if result.errors else "completed"),
             latency_ms=latency_ms,
             timestamp=datetime.now(UTC).isoformat(),
         )
@@ -182,6 +185,27 @@ class BaseAgent(ABC):
             run_id=state["run_id"],
         )
 
+        if tool_name in REUSABLE_TOOLS and tool_registry.exists(tool_name):
+            tool = tool_registry.get(tool_name)
+
+            if tool.is_allowed(self.name) and not tool.requires_approval:
+                validated = tool.validate_arguments(arguments).model_dump(mode="json")
+
+                for previous in reversed(state["tool_results"]):
+                    if (
+                        previous["success"]
+                        and previous["tool_name"] == tool_name
+                        and previous.get("arguments") == validated
+                    ):
+                        return {
+                            **previous,
+                            "execution_id": str(uuid4()),
+                            "agent_name": self.name,
+                            "latency_ms": 0.0,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                            "reused": True,
+                        }
+
         return await tool_executor.execute(
             tool_name=tool_name,
             arguments=arguments,
@@ -191,9 +215,7 @@ class BaseAgent(ABC):
 
 class SpecializedAgent(BaseAgent):
     def process(self, state: AgentState) -> str:
-        raise RuntimeError(
-            "Specialized agents require async execution"
-        )
+        raise RuntimeError("Specialized agents require async execution")
 
     @abstractmethod
     async def aprocess(
@@ -207,15 +229,27 @@ class SpecializedAgent(BaseAgent):
         *,
         state: AgentState,
         instructions: str,
-        tools: tuple[
-            tuple[str, dict[str, object]], ...
-        ] = (),
+        tools: tuple[tuple[str, dict[str, object]], ...] = (),
     ) -> AgentResult:
 
         results: list[ToolExecutionResult] = []
         errors: list[AgentError] = []
 
-        for tool_name, arguments in tools:
+        selected_tools, selection_metrics = await select_tools(
+            state=state,
+            agent_name=self.name,
+            candidates=tools,
+        )
+
+        prompt_tokens = selection_metrics.get("total_prompt_tokens", 0)
+
+        completion_tokens = selection_metrics.get("total_completion_tokens", 0)
+
+        cost_microusd = selection_metrics.get("total_cost_microusd", 0)
+
+        unknown_cost_calls = selection_metrics.get("unknown_cost_calls", 0)
+
+        for tool_name, arguments in selected_tools:
             result = await self.execute_tool(
                 state=state,
                 tool_name=tool_name,
@@ -228,16 +262,19 @@ class SpecializedAgent(BaseAgent):
                 errors.append(
                     self.build_error(
                         error_type="ToolExecutionFailure",
-                        message=(
-                            f"{tool_name}: "
-                            f"{result['error']}"
-                        ),
+                        message=(f"{tool_name}: {result['error']}"),
                     )
                 )
 
-        if tools and not any(
-            result["success"] for result in results
-        ):
+        if tools and not any(result["success"] for result in results):
+            if not errors:
+                errors.append(
+                    self.build_error(
+                        error_type="ToolSelectionFailure",
+                        message="No permitted data tools available",
+                    )
+                )
+
             return AgentResult(
                 content=(
                     f"{self.name}: Required data is "
@@ -246,6 +283,10 @@ class SpecializedAgent(BaseAgent):
                 ),
                 tool_results=results,
                 errors=errors,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                cost_microusd=cost_microusd,
+                unknown_cost_calls=unknown_cost_calls,
             )
 
         try:
@@ -270,36 +311,31 @@ class SpecializedAgent(BaseAgent):
 
             return AgentResult(
                 content=(
-                    f"{self.name}: Data collection "
-                    "finished, but AI analysis failed."
+                    f"{self.name}: Data collection finished, but AI analysis failed."
                 ),
                 tool_results=results,
                 errors=errors,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                cost_microusd=cost_microusd,
+                unknown_cost_calls=unknown_cost_calls,
             )
+
+        if not response.cache_hit:
+            prompt_tokens += response.usage.prompt_tokens
+
+            completion_tokens += response.usage.completion_tokens
+
+            cost_microusd += cost_to_microusd(response.estimated_cost_usd)
+
+            unknown_cost_calls += int(response.estimated_cost_usd is None)
 
         return AgentResult(
             content=response.content,
             tool_results=results,
             errors=errors,
-            prompt_tokens=(
-                0
-                if response.cache_hit
-                else response.usage.prompt_tokens
-            ),
-            completion_tokens=(
-                0
-                if response.cache_hit
-                else response.usage.completion_tokens
-            ),
-            cost_microusd=(
-                0
-                if response.cache_hit
-                else cost_to_microusd(
-                    response.estimated_cost_usd
-                )
-            ),
-            unknown_cost_calls=int(
-                not response.cache_hit
-                and response.estimated_cost_usd is None
-            ),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cost_microusd=cost_microusd,
+            unknown_cost_calls=unknown_cost_calls,
         )

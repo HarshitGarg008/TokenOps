@@ -15,6 +15,22 @@ from app.agents.tools.anomaly_utils import detect_spikes
 from app.schemas.gateway import ChatResponse, TokenUsage
 
 
+@pytest.fixture(autouse=True)
+def deterministic_tool_selection(monkeypatch):
+    async def mock_select_tools(
+        *,
+        state,
+        agent_name,
+        candidates,
+    ):
+        return candidates, {}
+
+    monkeypatch.setattr(
+        "app.agents.nodes.base_agent.select_tools",
+        mock_select_tools,
+    )
+
+
 @pytest.fixture
 def state():
     return create_initial_state(

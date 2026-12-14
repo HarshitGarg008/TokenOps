@@ -1,11 +1,12 @@
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.agents.state import (
     AgentError,
     AgentExecutionStep,
     ExecutionStatus,
+    RoutingDecision,
 )
 
 
@@ -83,3 +84,30 @@ class AgentExecutionResponse(BaseModel):
     errors: list[AgentError]
 
     requires_approval: bool
+
+    routing_decisions: list[RoutingDecision] = Field(default_factory=list)
+
+
+class SupervisorDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    next_agent: Literal[
+        "cost_agent",
+        "budget_agent",
+        "routing_agent",
+        "anomaly_agent",
+        "rag_agent",
+        "optimization_agent",
+        "general_agent",
+        "finish",
+    ]
+
+    reason: str = Field(min_length=1, max_length=1000)
+
+    task: str = Field(default="", max_length=2000)
+
+
+class ToolSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool_names: list[str] = Field(max_length=10)

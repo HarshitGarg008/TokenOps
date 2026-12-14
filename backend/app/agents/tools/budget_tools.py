@@ -23,11 +23,13 @@ class BudgetStatusTool(BaseTool):
 
     args_schema = BudgetArguments
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "budget_agent",
-        "optimization_agent",
-        "cost_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "budget_agent",
+            "optimization_agent",
+            "cost_agent",
+        }
+    )
 
     async def execute(
         self,
@@ -38,9 +40,7 @@ class BudgetStatusTool(BaseTool):
         async with AsyncSessionLocal() as db:
             response = await budget_service.get_budget(
                 db=db,
-                organization_id=UUID(
-                    context.organization_id
-                ),
+                organization_id=UUID(context.organization_id),
             )
 
         return response.model_dump(mode="json")

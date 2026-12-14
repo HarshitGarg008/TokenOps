@@ -28,9 +28,7 @@ class AnalyticsTool(BaseTool):
         context: ToolContext,
     ) -> dict[str, object]:
 
-        args = AnalyticsArguments.model_validate(
-            arguments.model_dump()
-        )
+        args = AnalyticsArguments.model_validate(arguments.model_dump())
 
         organization_id = UUID(context.organization_id)
 
@@ -47,10 +45,7 @@ class AnalyticsTool(BaseTool):
             )
 
         if isinstance(response, list):
-            data = [
-                item.model_dump(mode="json")
-                for item in response
-            ]
+            data = [item.model_dump(mode="json") for item in response]
         else:
             data = response.model_dump(mode="json")
 
@@ -65,11 +60,13 @@ class UsageSummaryTool(AnalyticsTool):
     description = "Retrieve organization usage and cost summary"
     service_method = "get_summary"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "cost_agent",
-        "optimization_agent",
-        "anomaly_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "cost_agent",
+            "optimization_agent",
+            "anomaly_agent",
+        }
+    )
 
 
 class CostByModelTool(AnalyticsTool):
@@ -77,11 +74,13 @@ class CostByModelTool(AnalyticsTool):
     description = "Retrieve costs and usage grouped by model"
     service_method = "get_cost_by_model"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "cost_agent",
-        "routing_agent",
-        "optimization_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "cost_agent",
+            "routing_agent",
+            "optimization_agent",
+        }
+    )
 
 
 class CostByProviderTool(AnalyticsTool):
@@ -89,11 +88,13 @@ class CostByProviderTool(AnalyticsTool):
     description = "Retrieve costs grouped by provider"
     service_method = "get_cost_by_provider"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "cost_agent",
-        "routing_agent",
-        "optimization_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "cost_agent",
+            "routing_agent",
+            "optimization_agent",
+        }
+    )
 
 
 class DailyUsageTool(AnalyticsTool):
@@ -101,11 +102,13 @@ class DailyUsageTool(AnalyticsTool):
     description = "Retrieve daily usage and spending trends"
     service_method = "get_daily_usage"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "cost_agent",
-        "anomaly_agent",
-        "optimization_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "cost_agent",
+            "anomaly_agent",
+            "optimization_agent",
+        }
+    )
 
     async def execute(
         self,
@@ -121,23 +124,13 @@ class DailyUsageTool(AnalyticsTool):
         today = datetime.now(UTC).date().isoformat()
 
         rows = sorted(
-            [
-                row
-                for row in result["data"]
-                if row["date"] < today
-            ],
+            [row for row in result["data"] if row["date"] < today],
             key=lambda row: row["date"],
         )
 
-        costs = [
-            float(row["total_cost_usd"])
-            for row in rows
-        ]
+        costs = [float(row["total_cost_usd"]) for row in rows]
 
-        requests = [
-            float(row["total_requests"])
-            for row in rows
-        ]
+        requests = [float(row["total_requests"]) for row in rows]
 
         cost_spikes = detect_spikes(costs)
         request_spikes = detect_spikes(requests)
@@ -155,10 +148,7 @@ class DailyUsageTool(AnalyticsTool):
             "sufficient_data": len(rows) >= 8,
             "cost_spikes": cost_spikes,
             "request_spikes": request_spikes,
-            "unknown_cost_requests": sum(
-                row["unknown_cost_requests"]
-                for row in rows
-            ),
+            "unknown_cost_requests": sum(row["unknown_cost_requests"] for row in rows),
         }
 
         return result
@@ -169,11 +159,13 @@ class LatencyTool(AnalyticsTool):
     description = "Retrieve average and percentile latency metrics"
     service_method = "get_latency"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "routing_agent",
-        "optimization_agent",
-        "anomaly_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "routing_agent",
+            "optimization_agent",
+            "anomaly_agent",
+        }
+    )
 
 
 class TokenDistributionTool(AnalyticsTool):
@@ -181,7 +173,9 @@ class TokenDistributionTool(AnalyticsTool):
     description = "Retrieve prompt and completion token distribution"
     service_method = "get_token_distribution"
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "cost_agent",
-        "optimization_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "cost_agent",
+            "optimization_agent",
+        }
+    )

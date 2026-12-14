@@ -1,4 +1,3 @@
-from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.agents.initializer import AgentInitializer
@@ -9,6 +8,7 @@ from app.agents.nodes.general_agent import GeneralAgent
 from app.agents.nodes.optimization_agent import OptimizationAgent
 from app.agents.nodes.rag_agent import RAGAgent
 from app.agents.nodes.routing_agent import RoutingAgent
+from app.agents.orchestration import ResponseSynthesizer
 from app.agents.schemas import AgentInput
 from app.agents.state import AgentName, AgentState
 from app.agents.supervisor import Supervisor
@@ -21,6 +21,7 @@ class AgentGraphBuilder:
 
         self.initializer = AgentInitializer()
         self.supervisor = Supervisor()
+        self.synthesizer = ResponseSynthesizer()
 
         self.agents = {
             "cost_agent": CostAgent(),
@@ -42,65 +43,15 @@ class AgentGraphBuilder:
 
         next_agent = state["next_agent"]
 
-        if next_agent in self.agents:
+        if next_agent in self.agents and next_agent not in state["visited_agents"]:
             return next_agent
 
         return "finish"
 
-    def finalize(self, state: AgentState) -> dict:
-
-        agent_responses = [
-            message.content
-            for message in state["messages"]
-            if isinstance(message, AIMessage)
-            and isinstance(message.content, str)
-        ]
-
-        final_response = "\n\n".join(agent_responses)
-
-        if state["errors"]:
-            final_response += (
-                "\n\nSome execution steps encountered "
-                "errors. Results may be incomplete."
-            )
-
-        if state["step_count"] >= state["max_steps"]:
-            final_response += (
-                "\n\nExecution step limit reached. "
-                "Results may be incomplete."
-            )
-
-        final_response = (
-            final_response.strip()
-            or "No agent response was generated."
-        )
-
-        all_failed = bool(
-            state["execution_steps"]
-        ) and all(
-            step["status"] == "failed"
-            for step in state["execution_steps"]
-        )
-
-        return {
-            "current_agent": "finish",
-            "next_agent": "finish",
-            "status": (
-                "failed"
-                if all_failed
-                else "completed"
-            ),
-            "final_response": final_response,
-            "messages": [
-                AIMessage(
-                    content=final_response,
-                    name="finish",
-                )
-            ],
-        }
+    async def finalize(self, state: AgentState) -> dict:
+        return await self.synthesizer.finalize(state)
 
     def build(self):
-
         graph = StateGraph(
             AgentState,
             input_schema=AgentInput,
@@ -113,7 +64,7 @@ class AgentGraphBuilder:
 
         graph.add_node(
             "supervisor",
-            self.supervisor.execute,
+            self.supervisor.aexecute,
         )
 
         for agent_name, agent in self.agents.items():

@@ -1,5 +1,5 @@
 from operator import add
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 from uuid import uuid4
 
 from langchain_core.messages import AnyMessage, HumanMessage
@@ -45,6 +45,8 @@ class ToolExecutionResult(TypedDict):
     error: str | None
     latency_ms: float
     timestamp: str
+    arguments: NotRequired[dict[str, object]]
+    reused: NotRequired[bool]
 
 
 class AgentExecutionStep(TypedDict):
@@ -54,6 +56,13 @@ class AgentExecutionStep(TypedDict):
     status: str
     latency_ms: float
     timestamp: str
+
+
+class RoutingDecision(TypedDict):
+    next_agent: AgentName
+    reason: str
+    task: str
+    strategy: Literal["llm", "fallback", "limit"]
 
 
 class AgentState(TypedDict):
@@ -93,6 +102,13 @@ class AgentState(TypedDict):
 
     visited_agents: Annotated[
         list[str],
+        add,
+    ]
+
+    agent_task: str
+
+    routing_decisions: Annotated[
+        list[RoutingDecision],
         add,
     ]
 
@@ -207,6 +223,8 @@ def create_initial_state(
         current_agent="supervisor",
         next_agent="supervisor",
         visited_agents=[],
+        agent_task=objective,
+        routing_decisions=[],
         # Tool execution
         tool_results=[],
         # Execution tracking
@@ -230,3 +248,12 @@ def create_initial_state(
         # Final response
         final_response=None,
     )
+
+
+{
+  "objective": "Investigate unexpected increases in our AI expenditure and identify possible contributors.",
+  "organization_id": "46b7de65-0cba-4be0-9d66-30b56373264c",
+  "user_id": "19b14cd5-fbda-459f-a055-d33b8494d361",
+  "max_steps": 7,
+  "max_retries": 3
+}

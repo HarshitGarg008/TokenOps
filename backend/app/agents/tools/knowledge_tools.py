@@ -37,9 +37,11 @@ class KnowledgeQueryTool(BaseTool):
 
     timeout_seconds = 120.0
 
-    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset({
-        "rag_agent",
-    })
+    allowed_agents: ClassVar[frozenset[AgentName]] = frozenset(
+        {
+            "rag_agent",
+        }
+    )
 
     async def execute(
         self,
@@ -47,9 +49,7 @@ class KnowledgeQueryTool(BaseTool):
         context: ToolContext,
     ) -> dict[str, object]:
 
-        args = KnowledgeArguments.model_validate(
-            arguments.model_dump()
-        )
+        args = KnowledgeArguments.model_validate(arguments.model_dump())
 
         request = RAGQueryRequest(
             question=args.question,
@@ -59,9 +59,7 @@ class KnowledgeQueryTool(BaseTool):
         async with AsyncSessionLocal() as db:
             response = await rag_service.query(
                 db=db,
-                organization_id=UUID(
-                    context.organization_id
-                ),
+                organization_id=UUID(context.organization_id),
                 request=request,
             )
 
