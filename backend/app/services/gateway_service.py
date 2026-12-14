@@ -7,7 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.gateway.cache import gateway_cache
 from app.gateway.client import gateway_client
-from app.gateway.pricing import calculate_cost, resolve_model
+from app.gateway.pricing import (
+    calculate_cost,
+    resolve_model,
+    resolve_provider,
+)
 from app.gateway.router import model_router
 from app.schemas.gateway import (
     ChatRequest,
@@ -151,7 +155,7 @@ class GatewayService:
 
         cost = calculate_cost(response)
 
-        provider = actual_model.split("/", 1)[0] if "/" in actual_model else None
+        provider = resolve_provider(actual_model)
 
         # ==========================================
         # 4. RECORD PROVIDER USAGE

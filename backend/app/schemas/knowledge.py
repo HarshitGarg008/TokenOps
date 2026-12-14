@@ -113,3 +113,6 @@ class RAGQueryResponse(BaseModel):
     latency_ms: int
 
     cache_hit: bool = False
+
+    generation_prompt_tokens: int = 0
+    generation_completion_tokens: int = 0

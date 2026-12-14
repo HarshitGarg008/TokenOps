@@ -36,7 +36,11 @@ class RAGService:
         for chunk in chunks:
             source_id = f"S{len(sources) + 1}"
 
-            page = chunk.page_number if chunk.page_number is not None else "N/A"
+            page = (
+                chunk.page_number
+                if chunk.page_number is not None
+                else "N/A"
+            )
 
             section = (
                 f"[{source_id}]\n"
@@ -149,7 +153,7 @@ class RAGService:
                 organization_id=organization_id,
                 requested_model=settings.RAG_EMBEDDING_MODEL,
                 selected_model=settings.RAG_EMBEDDING_MODEL,
-                actual_model=(f"openai/{settings.RAG_EMBEDDING_MODEL}"),
+                actual_model=f"openai/{settings.RAG_EMBEDDING_MODEL}",
                 routing_reason="query_embedding",
                 provider="openai",
                 prompt_tokens=tokens,
@@ -265,7 +269,9 @@ class RAGService:
 
         gateway_messages = [
             {
-                "role": ("system" if message.type == "system" else "user"),
+                "role": (
+                    "system" if message.type == "system" else "user"
+                ),
                 "content": message.content,
             }
             for message in messages
@@ -275,10 +281,10 @@ class RAGService:
 
         gateway_request = ChatRequest.model_validate(
             {
-                "model": (request.model or settings.RAG_GENERATION_MODEL),
+                "model": request.model or settings.RAG_GENERATION_MODEL,
                 "messages": gateway_messages,
                 "temperature": 0.0,
-                "max_tokens": (settings.RAG_GENERATION_MAX_TOKENS),
+                "max_tokens": settings.RAG_GENERATION_MAX_TOKENS,
             }
         )
 
@@ -305,7 +311,9 @@ class RAGService:
         )
 
         total_cost = (
-            embedding_cost + generation_cost if generation_cost is not None else None
+            embedding_cost + generation_cost
+            if generation_cost is not None
+            else None
         )
 
         # Step 9: Return complete response
@@ -321,13 +329,25 @@ class RAGService:
             actual_model=response.actual_model,
             embedding_tokens=embedding_tokens,
             generation_tokens=(
-                0 if response.cache_hit else response.usage.total_tokens
+                0
+                if response.cache_hit
+                else response.usage.total_tokens
             ),
             embedding_cost_usd=embedding_cost,
             generation_cost_usd=generation_cost,
             total_cost_usd=total_cost,
             latency_ms=int((perf_counter() - start) * 1000),
             cache_hit=response.cache_hit,
+            generation_prompt_tokens=(
+                0
+                if response.cache_hit
+                else response.usage.prompt_tokens
+            ),
+            generation_completion_tokens=(
+                0
+                if response.cache_hit
+                else response.usage.completion_tokens
+            ),
         )
 
 

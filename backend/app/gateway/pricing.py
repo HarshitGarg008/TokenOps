@@ -16,6 +16,23 @@ MODEL_MAPPING = {
 def resolve_model(model: str) -> str:
     return MODEL_MAPPING.get(model, model)
 
+def resolve_provider(model: str) -> str | None:
+    resolved_model = resolve_model(model).strip().lower()
+
+    if "/" in resolved_model:
+        return resolved_model.split("/", 1)[0]
+
+    if resolved_model.startswith("gemini-"):
+        return "gemini"
+
+    if resolved_model.startswith(("gpt-", "o1-", "o3-", "o4-")):
+        return "openai"
+
+    if resolved_model.startswith("claude-"):
+        return "anthropic"
+
+    return None
+
 
 def calculate_cost(response: dict) -> Decimal | None:
     try:

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from time import perf_counter
 
@@ -34,6 +35,7 @@ class AgentExecutionEngine:
         team_id: str | None = None,
         thread_id: str | None = None,
     ) -> AgentInput:
+
         if not organization_id or not user_id:
             raise ValueError("Organization and user IDs are required")
 
@@ -56,6 +58,7 @@ class AgentExecutionEngine:
         state: AgentState,
         execution_latency_ms: float,
     ) -> AgentExecutionResponse:
+
         prompt_tokens = state["total_prompt_tokens"]
         completion_tokens = state["total_completion_tokens"]
 
@@ -94,43 +97,24 @@ class AgentExecutionEngine:
         team_id: str | None = None,
         thread_id: str | None = None,
     ) -> AgentExecutionResponse:
-        graph_input = self._build_input(
-            request,
-            organization_id=organization_id,
-            user_id=user_id,
-            team_id=team_id,
-            thread_id=thread_id,
-        )
-
-        started_at = perf_counter()
 
         try:
-            result = self.graph.invoke(
-                graph_input,
-                config={
-                    "recursion_limit": self._recursion_limit(request.max_steps),
-                },
+            asyncio.get_running_loop()
+
+        except RuntimeError:
+            return asyncio.run(
+                self.aexecute(
+                    request=request,
+                    organization_id=organization_id,
+                    user_id=user_id,
+                    team_id=team_id,
+                    thread_id=thread_id,
+                )
             )
 
-            latency_ms = (perf_counter() - started_at) * 1000
-
-            return self._build_response(
-                result,
-                latency_ms,
-            )
-
-        except GraphRecursionError as exc:
-            raise AgentExecutionLimitError(
-                "Agent graph recursion limit exceeded"
-            ) from exc
-
-        except Exception as exc:
-            logger.error(
-                "Agent workflow failed: %s",
-                type(exc).__name__,
-            )
-
-            raise AgentWorkflowError("Agent workflow execution failed") from exc
+        raise RuntimeError(
+            "Use await aexecute() inside an async context"
+        )
 
     async def aexecute(
         self,
@@ -141,6 +125,7 @@ class AgentExecutionEngine:
         team_id: str | None = None,
         thread_id: str | None = None,
     ) -> AgentExecutionResponse:
+
         graph_input = self._build_input(
             request,
             organization_id=organization_id,
@@ -155,7 +140,9 @@ class AgentExecutionEngine:
             result = await self.graph.ainvoke(
                 graph_input,
                 config={
-                    "recursion_limit": self._recursion_limit(request.max_steps),
+                    "recursion_limit": self._recursion_limit(
+                        request.max_steps
+                    ),
                 },
             )
 
@@ -177,7 +164,9 @@ class AgentExecutionEngine:
                 type(exc).__name__,
             )
 
-            raise AgentWorkflowError("Agent workflow execution failed") from exc
+            raise AgentWorkflowError(
+                "Agent workflow execution failed"
+            ) from exc
 
 
 agent_execution_engine = AgentExecutionEngine()

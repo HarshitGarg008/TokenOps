@@ -145,10 +145,11 @@ class ToolExecutor:
                     started_at=started_at,
                 )
 
-            except Exception as exc:  # noqa: BLE001
-                logger.error(
-                    "Tool execution failed: %s",
-                    type(exc).__name__,
+            except Exception:
+                logger.exception(
+                    "Tool execution failed | tool=%s | agent=%s",
+                    tool_name,
+                    context.agent_name,
                 )
 
                 response = self._build_result(

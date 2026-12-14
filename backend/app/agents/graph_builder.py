@@ -2,52 +2,41 @@ from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
 
 from app.agents.initializer import AgentInitializer
-from app.agents.nodes.placeholder_agent import PlaceholderAgent
+from app.agents.nodes.anomaly_agent import AnomalyAgent
+from app.agents.nodes.budget_agent import BudgetAgent
+from app.agents.nodes.cost_agent import CostAgent
+from app.agents.nodes.general_agent import GeneralAgent
+from app.agents.nodes.optimization_agent import OptimizationAgent
+from app.agents.nodes.rag_agent import RAGAgent
+from app.agents.nodes.routing_agent import RoutingAgent
 from app.agents.schemas import AgentInput
 from app.agents.state import AgentName, AgentState
 from app.agents.supervisor import Supervisor
+from app.agents.tools import register_default_tools
 
 
 class AgentGraphBuilder:
     def __init__(self):
+        register_default_tools()
+
         self.initializer = AgentInitializer()
         self.supervisor = Supervisor()
 
         self.agents = {
-            "cost_agent": PlaceholderAgent(
-                "cost_agent",
-                "Analyze LLM expenditure",
-            ),
-            "budget_agent": PlaceholderAgent(
-                "budget_agent",
-                "Analyze organizational budgets",
-            ),
-            "routing_agent": PlaceholderAgent(
-                "routing_agent",
-                "Analyze model routing",
-            ),
-            "anomaly_agent": PlaceholderAgent(
-                "anomaly_agent",
-                "Detect unusual usage patterns",
-            ),
-            "rag_agent": PlaceholderAgent(
-                "rag_agent",
-                "Retrieve organizational knowledge",
-            ),
-            "optimization_agent": PlaceholderAgent(
-                "optimization_agent",
-                "Recommend cost optimizations",
-            ),
-            "general_agent": PlaceholderAgent(
-                "general_agent",
-                "Handle general objectives",
-            ),
+            "cost_agent": CostAgent(),
+            "budget_agent": BudgetAgent(),
+            "routing_agent": RoutingAgent(),
+            "anomaly_agent": AnomalyAgent(),
+            "rag_agent": RAGAgent(),
+            "optimization_agent": OptimizationAgent(),
+            "general_agent": GeneralAgent(),
         }
 
     def route_next_agent(
         self,
         state: AgentState,
     ) -> AgentName:
+
         if state["step_count"] >= state["max_steps"]:
             return "finish"
 
@@ -59,27 +48,48 @@ class AgentGraphBuilder:
         return "finish"
 
     def finalize(self, state: AgentState) -> dict:
+
         agent_responses = [
             message.content
             for message in state["messages"]
-            if isinstance(message, AIMessage) and isinstance(message.content, str)
+            if isinstance(message, AIMessage)
+            and isinstance(message.content, str)
         ]
 
         final_response = "\n\n".join(agent_responses)
 
-        limit_reached = state["step_count"] >= state["max_steps"]
-
-        if limit_reached:
+        if state["errors"]:
             final_response += (
-                "\n\nExecution step limit reached. Results may be incomplete."
+                "\n\nSome execution steps encountered "
+                "errors. Results may be incomplete."
             )
 
-        final_response = final_response.strip() or "No agent response was generated."
+        if state["step_count"] >= state["max_steps"]:
+            final_response += (
+                "\n\nExecution step limit reached. "
+                "Results may be incomplete."
+            )
+
+        final_response = (
+            final_response.strip()
+            or "No agent response was generated."
+        )
+
+        all_failed = bool(
+            state["execution_steps"]
+        ) and all(
+            step["status"] == "failed"
+            for step in state["execution_steps"]
+        )
 
         return {
             "current_agent": "finish",
             "next_agent": "finish",
-            "status": "completed",
+            "status": (
+                "failed"
+                if all_failed
+                else "completed"
+            ),
             "final_response": final_response,
             "messages": [
                 AIMessage(
@@ -90,6 +100,7 @@ class AgentGraphBuilder:
         }
 
     def build(self):
+
         graph = StateGraph(
             AgentState,
             input_schema=AgentInput,
@@ -108,7 +119,7 @@ class AgentGraphBuilder:
         for agent_name, agent in self.agents.items():
             graph.add_node(
                 agent_name,
-                agent.execute,
+                agent.aexecute,
             )
 
         graph.add_node(
