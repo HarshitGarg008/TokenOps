@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.guardrails.engine import guardrail_engine
 from app.models.document import Document
 from app.models.usage_log import UsageLog
 from app.rag.embeddings import embedding_engine
@@ -36,11 +37,7 @@ class RAGService:
         for chunk in chunks:
             source_id = f"S{len(sources) + 1}"
 
-            page = (
-                chunk.page_number
-                if chunk.page_number is not None
-                else "N/A"
-            )
+            page = chunk.page_number if chunk.page_number is not None else "N/A"
 
             section = (
                 f"[{source_id}]\n"
@@ -186,7 +183,7 @@ class RAGService:
 
         request_id = uuid4()
 
-        question = request.question.strip()
+        question = guardrail_engine.validate_input(request.question.strip())
 
         if not question:
             raise ValueError("Question cannot be empty.")
@@ -239,6 +236,8 @@ class RAGService:
         # Step 4: Build context and citations
 
         context, sources = self.build_context(chunks)
+        if context:
+            context = guardrail_engine.validate_input(context)
 
         await db.commit()
 
@@ -269,9 +268,7 @@ class RAGService:
 
         gateway_messages = [
             {
-                "role": (
-                    "system" if message.type == "system" else "user"
-                ),
+                "role": ("system" if message.type == "system" else "user"),
                 "content": message.content,
             }
             for message in messages
@@ -311,9 +308,7 @@ class RAGService:
         )
 
         total_cost = (
-            embedding_cost + generation_cost
-            if generation_cost is not None
-            else None
+            embedding_cost + generation_cost if generation_cost is not None else None
         )
 
         # Step 9: Return complete response
@@ -329,9 +324,7 @@ class RAGService:
             actual_model=response.actual_model,
             embedding_tokens=embedding_tokens,
             generation_tokens=(
-                0
-                if response.cache_hit
-                else response.usage.total_tokens
+                0 if response.cache_hit else response.usage.total_tokens
             ),
             embedding_cost_usd=embedding_cost,
             generation_cost_usd=generation_cost,
@@ -339,14 +332,10 @@ class RAGService:
             latency_ms=int((perf_counter() - start) * 1000),
             cache_hit=response.cache_hit,
             generation_prompt_tokens=(
-                0
-                if response.cache_hit
-                else response.usage.prompt_tokens
+                0 if response.cache_hit else response.usage.prompt_tokens
             ),
             generation_completion_tokens=(
-                0
-                if response.cache_hit
-                else response.usage.completion_tokens
+                0 if response.cache_hit else response.usage.completion_tokens
             ),
         )
 

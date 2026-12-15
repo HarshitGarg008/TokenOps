@@ -1,0 +1,26 @@
+# TokenOps — Internal AI Usage Policy
+
+## Approved LLM Providers
+- OpenAI, Google Gemini and Anthropic are approved providers.
+- External, unapproved LLM providers are prohibited.
+
+## Budget Policy
+- The monthly AI expenditure limit is $500.
+- A budget warning must be triggered at 80% utilization.
+- Requests exceeding the allocated budget require management approval.
+
+## Data Security
+- Customer passwords, API keys and financial records must never be sent to external LLM providers.
+- Sensitive customer information must be anonymized before processing.
+
+## Model Selection
+- GPT-4o-mini should be used for routine tasks.
+- GPT-4o should be reserved for complex reasoning tasks.
+
+## Caching Policy
+- Cacheable responses should have a TTL of 3600 seconds.
+- Responses containing sensitive information must not be cached.
+
+## Incident Management
+- AI expenditure anomalies must be reported within 24 hours.
+- The AI Infrastructure team is responsible for investigating incidents.

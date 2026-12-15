@@ -13,6 +13,10 @@ from app.gateway.pricing import (
     resolve_provider,
 )
 from app.gateway.router import model_router
+from app.guardrails.engine import (
+    GuardrailViolation,
+    guardrail_engine,
+)
 from app.schemas.gateway import (
     ChatRequest,
     ChatResponse,
@@ -38,6 +42,30 @@ class GatewayService:
         request_id = uuid.uuid4()
 
         start = time.perf_counter()
+
+        # ==========================================
+        # 0. INPUT GUARDRAILS
+        # ==========================================
+
+        total_length = sum(len(message.content) for message in request.messages)
+
+        if total_length > guardrail_engine.MAX_INPUT_LENGTH:
+            raise GuardrailViolation(
+                "Total request length exceeds the permitted limit."
+            )
+
+        request = request.model_copy(
+            update={
+                "messages": [
+                    message.model_copy(
+                        update={
+                            "content": guardrail_engine.validate_input(message.content)
+                        }
+                    )
+                    for message in request.messages
+                ]
+            }
+        )
 
         # ==========================================
         # 1. INTELLIGENT MODEL ROUTING
@@ -129,6 +157,7 @@ class GatewayService:
                 "Cache MISS for request %s",
                 request_id,
             )
+
         # ==========================================
         # 3. ENFORCE ORGANIZATION BUDGET
         # ==========================================
@@ -158,7 +187,7 @@ class GatewayService:
         provider = resolve_provider(actual_model)
 
         # ==========================================
-        # 4. RECORD PROVIDER USAGE
+        # 5. RECORD PROVIDER USAGE
         # ==========================================
 
         usage_data = UsageCreate(
@@ -185,7 +214,7 @@ class GatewayService:
         )
 
         # ==========================================
-        # 5. BUILD FINAL RESPONSE
+        # 6. BUILD FINAL RESPONSE
         # ==========================================
 
         chat_response = ChatResponse(
@@ -206,7 +235,7 @@ class GatewayService:
         )
 
         # ==========================================
-        # 6. STORE SUCCESSFUL RESPONSE IN REDIS
+        # 7. STORE SUCCESSFUL RESPONSE IN REDIS
         # ==========================================
 
         if cache_key is not None:
@@ -218,7 +247,7 @@ class GatewayService:
         return chat_response
 
     # ==============================================
-    # 7. FAIL-OPEN USAGE PERSISTENCE
+    # 8. FAIL-OPEN USAGE PERSISTENCE
     # ==============================================
 
     async def _record_usage(

@@ -6,9 +6,10 @@ from litellm.exceptions import BadRequestError, NotFoundError
 
 logger = logging.getLogger(__name__)
 
+
 MODEL_MAPPING = {
-    "fast-model": "groq/llama-3.1-8b-instant",
-    "smart-model": "groq/llama-3.3-70b-versatile",
+    "fast-model": "openai/gpt-4o-mini",
+    "smart-model": "groq/openai/gpt-oss-120b",
     "gemini-model": "gemini/gemini-2.5-flash",
 }
 
@@ -16,8 +17,17 @@ MODEL_MAPPING = {
 def resolve_model(model: str) -> str:
     return MODEL_MAPPING.get(model, model)
 
+
 def resolve_provider(model: str) -> str | None:
     resolved_model = resolve_model(model).strip().lower()
+
+    if resolved_model.startswith("groq/"):
+        return "groq"
+
+    # A provider-native GPT-OSS model ID does not
+    # independently identify its hosting provider.
+    if resolved_model.startswith(("openai/gpt-oss-", "gpt-oss-")):
+        return None
 
     if "/" in resolved_model:
         return resolved_model.split("/", 1)[0]

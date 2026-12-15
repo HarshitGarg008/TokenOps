@@ -18,6 +18,7 @@ from app.api.dependencies import (
     DatabaseSession,
 )
 from app.core.config import settings
+from app.guardrails.engine import GuardrailViolation
 from app.schemas.knowledge import (
     DocumentChunkResponse,
     DocumentResponse,
@@ -76,6 +77,12 @@ async def upload_document(
         )
 
         return document
+
+    except GuardrailViolation as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
 
     except ValueError as exc:
         raise HTTPException(

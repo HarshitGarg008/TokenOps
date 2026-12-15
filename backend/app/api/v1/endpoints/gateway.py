@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import RateLimitedAPIKey
 from app.db.session import get_db
+from app.guardrails.engine import GuardrailViolation
 from app.schemas.gateway import ChatRequest, ChatResponse
 from app.services.budget_service import (
     BudgetExceededError,
@@ -80,4 +81,10 @@ async def chat(
         raise HTTPException(
             status_code=503,
             detail="LLM gateway unavailable",
+        ) from exc
+
+    except GuardrailViolation as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
         ) from exc

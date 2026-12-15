@@ -1,4 +1,4 @@
-TokenOps Enterprise AI Usage Policy
+tTokenOps Enterprise AI Usage Policy
 
 1. Monthly AI Budget
 Every engineering team has a monthly AI expenditure limit of $500.

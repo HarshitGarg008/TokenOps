@@ -19,6 +19,7 @@ from app.agents.schemas import (
     AgentExecutionRequest,
     AgentExecutionResponse,
 )
+from app.guardrails.engine import guardrail_engine
 
 
 class PersistentAgentEngine:
@@ -85,6 +86,10 @@ class PersistentAgentEngine:
         await authorize_agent_access(
             organization_id=organization_id,
             user_id=user_id,
+        )
+
+        request = request.model_copy(
+            update={"objective": guardrail_engine.validate_input(request.objective)}
         )
 
         config = self.build_config(
@@ -160,6 +165,7 @@ class PersistentAgentEngine:
         user_id: str,
         thread_id: str,
         decision: ApprovalDecision,
+        expected_run_id: str | None = None,
     ) -> AgentExecutionResponse:
 
         organization_id = str(UUID(organization_id))
@@ -205,6 +211,12 @@ class PersistentAgentEngine:
                 or "await_approval" not in snapshot.next
             ):
                 raise ValueError("Thread is not awaiting approval")
+
+            if (
+                expected_run_id is not None
+                and snapshot.values["run_id"] != expected_run_id
+            ):
+                raise ValueError("Approval belongs to a different run")
 
             result = await graph.ainvoke(
                 Command(

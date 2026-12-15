@@ -43,6 +43,7 @@ export function clearTokenOpsConfiguration(): void {
   const prefixes = [
     "tokenops:playground:",
     "tokenops:knowledge-assistant:",
+    "tokenops:agents:",
   ];
 
   try {

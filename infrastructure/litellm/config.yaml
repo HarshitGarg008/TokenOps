@@ -1,12 +1,12 @@
 model_list:
   - model_name: fast-model
     litellm_params:
-      model: groq/llama-3.1-8b-instant
-      api_key: os.environ/GROQ_API_KEY
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
 
   - model_name: smart-model
     litellm_params:
-      model: groq/llama-3.3-70b-versatile
+      model: groq/openai/gpt-oss-120b
       api_key: os.environ/GROQ_API_KEY
 
   - model_name: gemini-model
@@ -19,9 +19,16 @@ router_settings:
   num_retries: 1
   fallbacks:
     - fast-model:
+        - smart-model
         - gemini-model
+
     - smart-model:
+        - fast-model
         - gemini-model
+
+    - gemini-model:
+        - fast-model
+        - smart-model
 
 litellm_settings:
   request_timeout: 45

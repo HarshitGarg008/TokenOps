@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    agents,
     analytics,
     api_keys,
     auth,
@@ -21,6 +22,7 @@ api_router.include_router(organizations.router)
 api_router.include_router(api_keys.router)
 api_router.include_router(budgets.router)
 api_router.include_router(knowledge.router)
+api_router.include_router(agents.router)
 
 ## Our available APIs are now:
 ## Method	Endpoint	            Purpose

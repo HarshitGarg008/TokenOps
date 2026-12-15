@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 
 const navigation = [
+  { name: "AI Agents", path: "/agents", icon: BrainCircuit },
   {
     name: "Overview",
     path: "/dashboard",
@@ -70,9 +71,7 @@ const navigation = [
   },
 ];
 
-const upcoming = [
-  { name: "AI Agents", icon: BrainCircuit },
-];
+
 
 export default function Sidebar() {
   const {
@@ -156,22 +155,6 @@ export default function Sidebar() {
         ))}
 
       </nav>
-
-      <p className="text-xs text-slate-500 mt-8 mb-3">
-        COMING LATER
-      </p>
-
-      <div className="space-y-1">
-        {upcoming.map(({ name, icon: Icon }) => (
-          <div
-            key={name}
-            className="flex items-center gap-3 px-3 py-3 text-sm text-slate-600"
-          >
-            <Icon className="size-4" />
-            {name}
-          </div>
-        ))}
-      </div>
 
       <button
         onClick={handleLogout}

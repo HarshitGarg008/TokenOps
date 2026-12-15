@@ -28,6 +28,7 @@ import Budgets from "@/pages/Budgets";
 
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import KnowledgeAssistant from "@/pages/KnowledgeAssistant";
+import AgentPlayground from "@/pages/AgentPlayground";
 
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="/api-keys" element={<ApiKeys />} />
 
           <Route path="/playground" element={<Playground />} />
+          <Route path="/agents" element={<AgentPlayground />} />
 
           <Route path="knowledge" element={<KnowledgeBase />} />
 
