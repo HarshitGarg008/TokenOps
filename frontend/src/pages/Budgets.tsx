@@ -122,7 +122,7 @@ function BudgetSettings({
 
 
   return (
-    <section className="space-y-5 rounded-xl border border-slate-800 bg-[#111827] p-6">
+    <section className="space-y-5 rounded-xl border border-slate-800 bg-[#111827] text-white p-6">
 
       <h2 className="text-lg font-semibold">
         Budget Settings
@@ -174,7 +174,7 @@ function BudgetSettings({
 
         </label>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           Paid inference is blocked when recorded
           monthly spending reaches the budget.
           Cached responses remain available.
@@ -349,7 +349,7 @@ function BudgetWorkspace({
           return (
             <div
               key={metric.label}
-              className="rounded-xl border border-slate-800 bg-[#111827] p-5"
+              className="rounded-xl border border-slate-800 bg-[#111827] text-white p-5"
             >
 
               <div className="flex items-center justify-between">
@@ -376,7 +376,7 @@ function BudgetWorkspace({
 
       {/* Spending progress */}
 
-      <section className="space-y-5 rounded-xl border border-slate-800 bg-[#111827] p-6">
+      <section className="space-y-5 rounded-xl border border-slate-800 bg-[#111827] text-white p-6">
 
         <div className="flex items-center justify-between">
 
@@ -471,7 +471,7 @@ function BudgetWorkspace({
 
         <div className="border-t border-slate-800 pt-4">
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-400">
             Budget period (UTC)
           </p>
 

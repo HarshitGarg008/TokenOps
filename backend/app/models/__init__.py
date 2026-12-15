@@ -4,6 +4,7 @@ from app.models.api_key import APIKey
 from app.models.auth_session import AuthSession
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
+from app.models.evaluation_run import EvaluationRun
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.refresh_token import RefreshToken
@@ -17,6 +18,7 @@ __all__ = [
     "AuthSession",
     "Document",
     "DocumentChunk",
+    "EvaluationRun",
     "Organization",
     "OrganizationMember",
     "RefreshToken",

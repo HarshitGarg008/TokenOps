@@ -28,9 +28,6 @@ async def select_tools(
     dict,
 ]:
 
-    if len(candidates) <= 1:
-        return candidates, {}
-
     candidate_names = {name for name, _ in candidates}
 
     definitions = [
@@ -45,8 +42,8 @@ async def select_tools(
         candidate for candidate in candidates if candidate[0] in permitted_names
     )
 
-    if not permitted_candidates:
-        return (), {}
+    if len(permitted_candidates) <= 1:
+        return permitted_candidates, {}
 
     metrics = {}
 
@@ -62,13 +59,14 @@ async def select_tools(
             ),
             payload={
                 "objective": state["objective"],
-                "task": state.get("agent_task") or state["objective"],
+                "task": (state.get("agent_task") or state["objective"]),
                 "agent": agent_name,
                 "tools": definitions,
                 "previous_findings": collect_findings(state),
                 "schema": ToolSelection.model_json_schema(),
             },
             max_tokens=256,
+            model="fast-model",
         )
 
         metrics = response_metrics(response)
@@ -108,7 +106,11 @@ class ResponseSynthesizer:
             or "No agent response was generated."
         )
 
-    async def finalize(self, state: AgentState) -> dict:
+    async def finalize(
+        self,
+        state: AgentState,
+    ) -> dict:
+
         started_at = perf_counter()
 
         findings = collect_findings(state)

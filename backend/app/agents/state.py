@@ -114,6 +114,8 @@ class AgentState(TypedDict):
         add,
     ]
 
+    execution_plan: NotRequired[list[AgentName]]
+
     # ==========================================
     # TOOL EXECUTION
     # ==========================================
@@ -254,4 +256,5 @@ def create_initial_state(
         conversation_history=[],
         # Final response
         final_response=None,
+        execution_plan=[],
     )

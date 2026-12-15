@@ -89,6 +89,15 @@ class AgentExecutionEngine:
             routing_decisions=state["routing_decisions"],
             approval_status=state["approval_status"],
             pending_action=state["pending_action"],
+            tool_executions=[
+                {
+                    "tool_name": result["tool_name"],
+                    "agent_name": result["agent_name"],
+                    "success": result["success"],
+                    "reused": result.get("reused", False),
+                }
+                for result in state["tool_results"]
+            ],
         )
 
     def execute(

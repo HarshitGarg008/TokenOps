@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest_asyncio
 from dotenv import load_dotenv
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -25,6 +26,8 @@ from app.models.organization import Organization
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
 load_dotenv(ROOT_DIR / ".env")
+
+TEST_DATABASE_LOCK = 817263540
 
 
 @pytest_asyncio.fixture
@@ -46,18 +49,42 @@ async def db():
     )
 
     try:
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
+        async with engine.connect() as lock_connection:
+            # Prevent concurrent test database modifications.
+            await lock_connection.execute(
+                text("SELECT pg_advisory_lock(:key)"),
+                {"key": TEST_DATABASE_LOCK},
+            )
 
-        async with session_factory() as session:
-            yield session
+            await lock_connection.commit()
+
+            try:
+                # Clean up any tables left by previous tests.
+                async with engine.begin() as connection:
+                    await connection.run_sync(Base.metadata.drop_all)
+
+                    await connection.run_sync(Base.metadata.create_all)
+
+                # Execute the integration test.
+                async with session_factory() as session:
+                    yield session
+
+            finally:
+                try:
+                    async with engine.begin() as connection:
+                        await connection.run_sync(Base.metadata.drop_all)
+
+                finally:
+                    # Release the database lock.
+                    await lock_connection.execute(
+                        text("SELECT pg_advisory_unlock(:key)"),
+                        {"key": TEST_DATABASE_LOCK},
+                    )
+
+                    await lock_connection.commit()
 
     finally:
-        try:
-            async with engine.begin() as connection:
-                await connection.run_sync(Base.metadata.drop_all)
-        finally:
-            await engine.dispose()
+        await engine.dispose()
 
 
 @pytest_asyncio.fixture

@@ -67,6 +67,13 @@ class AgentExecutionMetrics(BaseModel):
     execution_latency_ms: float = 0.0
 
 
+class AgentToolSummary(BaseModel):
+    tool_name: str
+    agent_name: str
+    success: bool
+    reused: bool = False
+
+
 class AgentExecutionResponse(BaseModel):
     run_id: str
     thread_id: str
@@ -96,6 +103,8 @@ class AgentExecutionResponse(BaseModel):
 
     pending_action: dict[str, object] | None = None
 
+    tool_executions: list[AgentToolSummary] = Field(default_factory=list)
+
 
 class SupervisorDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -120,3 +129,22 @@ class ToolSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool_names: list[str] = Field(max_length=10)
+
+
+class AgentExecutionPlan(BaseModel):
+    agents: list[
+        Literal[
+            "cost_agent",
+            "budget_agent",
+            "routing_agent",
+            "anomaly_agent",
+            "rag_agent",
+            "optimization_agent",
+            "general_agent",
+        ]
+    ] = Field(min_length=1, max_length=7)
+
+    reason: str = Field(
+        min_length=1,
+        max_length=1000,
+    )

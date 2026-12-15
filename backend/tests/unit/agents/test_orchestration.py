@@ -62,14 +62,13 @@ def mock_llm(monkeypatch, response):
 
 @pytest.mark.asyncio
 async def test_intelligent_routing(state, monkeypatch):
-    mock_llm(
+    llm = mock_llm(
         monkeypatch,
         make_response(
             json.dumps(
                 {
-                    "next_agent": "budget_agent",
+                    "agents": ["budget_agent"],
                     "reason": "Budget utilization is relevant",
-                    "task": "Inspect monthly budget",
                 }
             )
         ),
@@ -78,10 +77,12 @@ async def test_intelligent_routing(state, monkeypatch):
     result = await Supervisor().aexecute(state)
 
     assert result["next_agent"] == "budget_agent"
-    assert result["agent_task"] == "Inspect monthly budget"
+
+    assert result["execution_plan"] == ["budget_agent"]
+
     assert result["routing_decisions"][0]["strategy"] == "llm"
-    assert result["total_prompt_tokens"] == 100
-    assert result["total_cost_microusd"] == 1000
+
+    llm.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -173,7 +174,11 @@ async def test_execution_limit_without_llm(state, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_dynamic_routing_with_findings(state, monkeypatch):
+async def test_execution_plan_does_not_expand_with_findings(
+    state,
+    monkeypatch,
+):
+    state["execution_plan"] = ["cost_agent"]
     state["visited_agents"] = ["cost_agent"]
     state["step_count"] = 1
 
@@ -189,9 +194,8 @@ async def test_dynamic_routing_with_findings(state, monkeypatch):
         make_response(
             json.dumps(
                 {
-                    "next_agent": "anomaly_agent",
+                    "agents": ["anomaly_agent"],
                     "reason": "Investigate unexpected spending",
-                    "task": "Identify expenditure spikes",
                 }
             )
         ),
@@ -199,11 +203,14 @@ async def test_dynamic_routing_with_findings(state, monkeypatch):
 
     result = await Supervisor().aexecute(state)
 
-    assert result["next_agent"] == "anomaly_agent"
+    assert result["next_agent"] == "finish"
+    assert result["execution_plan"] == ["cost_agent"]
 
-    payload = llm.await_args.kwargs["payload"]
+    assert result["routing_decisions"][0]["reason"] == (
+        "All planned agents have executed"
+    )
 
-    assert payload["previous_findings"][0]["agent"] == "cost_agent"
+    llm.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -405,3 +412,39 @@ async def test_synthesis_failure_fallback(state, monkeypatch):
 
     assert "Cost findings" in result["final_response"]
     assert "Budget findings" in result["final_response"]
+
+
+@pytest.mark.asyncio
+async def test_continue_multi_agent_plan(
+    state,
+    monkeypatch,
+):
+    state["execution_plan"] = [
+        "cost_agent",
+        "budget_agent",
+        "optimization_agent",
+    ]
+
+    state["visited_agents"] = ["cost_agent"]
+    state["step_count"] = 1
+
+    llm = mock_llm(
+        monkeypatch,
+        make_response("{}"),
+    )
+
+    result = await Supervisor().aexecute(state)
+
+    assert result["next_agent"] == "budget_agent"
+
+    assert result["execution_plan"] == [
+        "cost_agent",
+        "budget_agent",
+        "optimization_agent",
+    ]
+
+    llm.assert_not_awaited()
+
+
+def test_execution_plan_initialized_empty(state):
+    assert state["execution_plan"] == []

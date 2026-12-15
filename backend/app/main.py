@@ -6,11 +6,20 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.redis import close_redis
 
+from app.agents.reliability.checkpoint import (
+    initialize_checkpoint_storage,
+)
+from app.agents.reliability.idempotency import (
+    initialize_operation_storage,
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
     try:
+        await initialize_checkpoint_storage()
+        await initialize_operation_storage()
         yield
     finally:
         # Shutdown

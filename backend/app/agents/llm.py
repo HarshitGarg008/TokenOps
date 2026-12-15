@@ -70,6 +70,7 @@ class AgentLLM:
         system_prompt: str,
         payload: dict,
         max_tokens: int = 1024,
+        model: str = "smart-model",
     ) -> ChatResponse:
 
         payload = {
@@ -89,7 +90,7 @@ class AgentLLM:
 
         request = ChatRequest.model_validate(
             {
-                "model": "smart-model",
+                "model": model,
                 "messages": [
                     {
                         "role": "system",

@@ -4,34 +4,34 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import Analytics from "@/pages/Analytics";
-import UsageLogs from "@/pages/UsageLogs";
-
-import Organizations from "@/pages/Organizations";
-import Teams from "@/pages/Teams";
-import ApiKeys from "@/pages/ApiKeys";
-
-import {Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { AuthProvider } from "@/context/AuthContext";
 import { useAuth } from "@/hooks/useAuth";
 
-import Login from "@/pages/auth/Login";
-import Register from "@/pages/auth/Register";
-import Dashboard from "@/pages/Dashboard";
-
 import DashboardLayout from "@/components/layout/DashboardLayout";
 
+import Login from "@/pages/auth/Login";
+import Register from "@/pages/auth/Register";
+
+import Dashboard from "@/pages/Dashboard";
+import Analytics from "@/pages/Analytics";
+import UsageLogs from "@/pages/UsageLogs";
+import Organizations from "@/pages/Organizations";
+import Teams from "@/pages/Teams";
+import ApiKeys from "@/pages/ApiKeys";
 import Playground from "@/pages/Playground";
-
 import Budgets from "@/pages/Budgets";
-
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import KnowledgeAssistant from "@/pages/KnowledgeAssistant";
 import AgentPlayground from "@/pages/AgentPlayground";
+import Evaluations from "@/pages/Evaluations";
 
-
-function PublicRoute({ children }: { children: React.ReactNode }) {
+function PublicRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -52,8 +52,8 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-
       <Routes>
+        {/* Public Routes */}
 
         <Route
           path="/login"
@@ -73,52 +73,84 @@ export default function App() {
           }
         />
 
+        {/* Protected Dashboard Routes */}
+
         <Route element={<DashboardLayout />}>
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
 
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/analytics"
+            element={<Analytics />}
+          />
 
+          <Route
+            path="/usage"
+            element={<UsageLogs />}
+          />
 
-          <Route path="/analytics" element={<Analytics />} />
+          <Route
+            path="/organizations"
+            element={<Organizations />}
+          />
 
-          <Route path="/usage" element={<UsageLogs />} />
+          <Route
+            path="/teams"
+            element={<Teams />}
+          />
 
-          <Route path="/organizations" element={<Organizations />} />
+          <Route
+            path="/api-keys"
+            element={<ApiKeys />}
+          />
 
-          <Route path="/teams" element={<Teams />} />
+          <Route
+            path="/playground"
+            element={<Playground />}
+          />
 
-          <Route path="/api-keys" element={<ApiKeys />} />
+          <Route
+            path="/budgets"
+            element={<Budgets />}
+          />
 
-          <Route path="/playground" element={<Playground />} />
-          <Route path="/agents" element={<AgentPlayground />} />
+          <Route
+            path="/agents"
+            element={<AgentPlayground />}
+          />
 
-          <Route path="knowledge" element={<KnowledgeBase />} />
+          <Route
+            path="/knowledge"
+            element={<KnowledgeBase />}
+          />
 
-          <Route path="knowledge-assistant" element={<KnowledgeAssistant />} />
+          <Route
+            path="/knowledge-assistant"
+            element={<KnowledgeAssistant />}
+          />
 
+          <Route
+            path="/evaluations"
+            element={<Evaluations />}
+          />
         </Route>
+
+        {/* Default Redirect */}
 
         <Route
           path="/"
           element={<Navigate to="/dashboard" replace />}
         />
 
+        {/* Unknown Route Redirect */}
+
         <Route
           path="*"
           element={<Navigate to="/dashboard" replace />}
         />
-
-        <Route
-          path="/budgets"
-          element={<Budgets />}
-        />
-
-        <Route
-          path="knowledge"
-          element={<KnowledgeBase />}
-        />
-
       </Routes>
-
     </AuthProvider>
   );
 }

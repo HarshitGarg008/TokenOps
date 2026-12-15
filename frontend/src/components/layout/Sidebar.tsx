@@ -11,6 +11,7 @@ import {
   Wallet,
   LogOut,
   Building2,
+  FlaskConical,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -69,6 +70,11 @@ const navigation = [
     path: "/knowledge-assistant",
     icon: BrainCircuit,
   },
+  {
+  name: "Evaluations",
+  path: "/evaluations",
+  icon: FlaskConical,
+  }
 ];
 
 

@@ -8,6 +8,7 @@ model_list:
     litellm_params:
       model: groq/openai/gpt-oss-120b
       api_key: os.environ/GROQ_API_KEY
+      tpm: 7000
 
   - model_name: gemini-model
     litellm_params:
@@ -16,19 +17,21 @@ model_list:
 
 router_settings:
   routing_strategy: simple-shuffle
+  enable_pre_call_checks: true
   num_retries: 1
-  fallbacks:
-    - fast-model:
-        - smart-model
-        - gemini-model
+  retry_after: 15
+  cooldown_time: 30
+  allowed_fails: 0
 
+  retry_policy:
+    RateLimitErrorRetries: 0
+
+  fallbacks:
     - smart-model:
         - fast-model
         - gemini-model
-
-    - gemini-model:
-        - fast-model
-        - smart-model
+    - fast-model:
+        - gemini-model
 
 litellm_settings:
   request_timeout: 45
