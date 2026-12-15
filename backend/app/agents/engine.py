@@ -87,6 +87,8 @@ class AgentExecutionEngine:
             errors=state["errors"],
             requires_approval=state["requires_approval"],
             routing_decisions=state["routing_decisions"],
+            approval_status=state["approval_status"],
+            pending_action=state["pending_action"],
         )
 
     def execute(

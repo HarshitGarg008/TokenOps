@@ -36,5 +36,13 @@ class AgentInitializer:
         )
 
         initial_state["status"] = "running"
+        initial_state["approval_required"] = state.get(
+            "approval_required",
+            False,
+        )
+        initial_state["conversation_history"] = state.get(
+            "conversation_history",
+            [],
+        )
 
         return initial_state

@@ -1,3 +1,4 @@
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 
 from app.agents.initializer import AgentInitializer
@@ -9,6 +10,11 @@ from app.agents.nodes.optimization_agent import OptimizationAgent
 from app.agents.nodes.rag_agent import RAGAgent
 from app.agents.nodes.routing_agent import RoutingAgent
 from app.agents.orchestration import ResponseSynthesizer
+from app.agents.reliability.approval import (
+    await_approval,
+    prepare_approval,
+    route_approval,
+)
 from app.agents.schemas import AgentInput
 from app.agents.state import AgentName, AgentState
 from app.agents.supervisor import Supervisor
@@ -48,14 +54,26 @@ class AgentGraphBuilder:
 
         return "finish"
 
-    async def finalize(self, state: AgentState) -> dict:
+    async def finalize(
+        self,
+        state: AgentState,
+    ) -> dict:
+
         return await self.synthesizer.finalize(state)
 
-    def build(self):
+    def build(
+        self,
+        checkpointer: BaseCheckpointSaver | None = None,
+    ):
+
         graph = StateGraph(
             AgentState,
             input_schema=AgentInput,
         )
+
+        # ==========================================
+        # REGISTER CORE NODES
+        # ==========================================
 
         graph.add_node(
             "initialize",
@@ -63,9 +81,23 @@ class AgentGraphBuilder:
         )
 
         graph.add_node(
+            "prepare_approval",
+            prepare_approval,
+        )
+
+        graph.add_node(
+            "await_approval",
+            await_approval,
+        )
+
+        graph.add_node(
             "supervisor",
             self.supervisor.aexecute,
         )
+
+        # ==========================================
+        # REGISTER SPECIALIZED AGENTS
+        # ==========================================
 
         for agent_name, agent in self.agents.items():
             graph.add_node(
@@ -78,12 +110,49 @@ class AgentGraphBuilder:
             self.finalize,
         )
 
-        graph.add_edge(START, "initialize")
+        # ==========================================
+        # INITIALIZATION
+        # ==========================================
 
         graph.add_edge(
+            START,
             "initialize",
-            "supervisor",
         )
+
+        # ==========================================
+        # HUMAN-IN-THE-LOOP APPROVAL
+        # ==========================================
+
+        graph.add_conditional_edges(
+            "initialize",
+            lambda state: (
+                "prepare_approval"
+                if state.get("approval_required", False)
+                else "supervisor"
+            ),
+            {
+                "prepare_approval": "prepare_approval",
+                "supervisor": "supervisor",
+            },
+        )
+
+        graph.add_edge(
+            "prepare_approval",
+            "await_approval",
+        )
+
+        graph.add_conditional_edges(
+            "await_approval",
+            route_approval,
+            {
+                "supervisor": "supervisor",
+                "cancel": END,
+            },
+        )
+
+        # ==========================================
+        # SUPERVISOR ROUTING
+        # ==========================================
 
         graph.add_conditional_edges(
             "supervisor",
@@ -100,12 +169,25 @@ class AgentGraphBuilder:
             },
         )
 
+        # ==========================================
+        # AGENT FEEDBACK LOOP
+        # ==========================================
+
         for agent_name in self.agents:
             graph.add_edge(
                 agent_name,
                 "supervisor",
             )
 
-        graph.add_edge("finish", END)
+        # ==========================================
+        # FINAL RESPONSE
+        # ==========================================
 
-        return graph.compile()
+        graph.add_edge(
+            "finish",
+            END,
+        )
+
+        return graph.compile(
+            checkpointer=checkpointer,
+        )

@@ -5,6 +5,8 @@ from uuid import uuid4
 from langchain_core.messages import AnyMessage, HumanMessage
 from langgraph.graph.message import add_messages
 
+from app.agents.reliability.memory import ConversationTurn
+
 AgentName = Literal[
     "supervisor",
     "cost_agent",
@@ -172,6 +174,8 @@ class AgentState(TypedDict):
     ]
 
     pending_action: dict[str, object] | None
+    approval_required: NotRequired[bool]
+    conversation_history: NotRequired[list[ConversationTurn]]
 
     # ==========================================
     # FINAL OUTPUT
@@ -194,6 +198,7 @@ def create_initial_state(
     thread_id: str | None = None,
     max_steps: int = 15,
     max_retries: int = 3,
+    approval_required=False,
 ) -> AgentState:
 
     objective = objective.strip()
@@ -245,15 +250,8 @@ def create_initial_state(
         requires_approval=False,
         approval_status="not_required",
         pending_action=None,
+        # conversation history
+        conversation_history=[],
         # Final response
         final_response=None,
     )
-
-
-{
-  "objective": "Investigate unexpected increases in our AI expenditure and identify possible contributors.",
-  "organization_id": "46b7de65-0cba-4be0-9d66-30b56373264c",
-  "user_id": "19b14cd5-fbda-459f-a055-d33b8494d361",
-  "max_steps": 7,
-  "max_retries": 3
-}

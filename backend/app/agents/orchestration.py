@@ -8,6 +8,9 @@ from app.agents.llm import (
     collect_findings,
     response_metrics,
 )
+from app.agents.reliability.structured_output import (
+    parse_structured_output,
+)
 from app.agents.schemas import ToolSelection
 from app.agents.state import AgentName, AgentState
 from app.agents.tools.registry import tool_registry
@@ -70,7 +73,10 @@ async def select_tools(
 
         metrics = response_metrics(response)
 
-        selection = ToolSelection.model_validate_json(response.content)
+        selection = parse_structured_output(
+            response.content,
+            ToolSelection,
+        )
 
         selected_names = set(selection.tool_names)
 

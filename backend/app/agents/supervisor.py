@@ -7,6 +7,9 @@ from app.agents.llm import (
     collect_findings,
     response_metrics,
 )
+from app.agents.reliability.structured_output import (
+    parse_structured_output,
+)
 from app.agents.schemas import SupervisorDecision
 from app.agents.state import AgentName, AgentState
 
@@ -155,7 +158,10 @@ class Supervisor:
             # Count the LLM call even if its JSON is invalid.
             metrics = response_metrics(response)
 
-            decision = SupervisorDecision.model_validate_json(response.content)
+            decision = parse_structured_output(
+                response.content,
+                SupervisorDecision,
+            )
 
             if decision.next_agent == "finish":
                 if not state["visited_agents"]:

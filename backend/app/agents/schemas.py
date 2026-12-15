@@ -2,6 +2,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.agents.reliability.memory import ConversationTurn
 from app.agents.state import (
     AgentError,
     AgentExecutionStep,
@@ -19,6 +20,8 @@ class AgentInput(TypedDict):
     thread_id: NotRequired[str | None]
     max_steps: NotRequired[int]
     max_retries: NotRequired[int]
+    approval_required: NotRequired[bool]
+    conversation_history: NotRequired[list[ConversationTurn]]
 
 
 class AgentExecutionRequest(BaseModel):
@@ -26,6 +29,8 @@ class AgentExecutionRequest(BaseModel):
         min_length=1,
         max_length=10000,
     )
+
+    approval_required: bool = False
 
     max_steps: int = Field(
         default=15,
@@ -86,6 +91,10 @@ class AgentExecutionResponse(BaseModel):
     requires_approval: bool
 
     routing_decisions: list[RoutingDecision] = Field(default_factory=list)
+
+    approval_status: str = "not_required"
+
+    pending_action: dict[str, object] | None = None
 
 
 class SupervisorDecision(BaseModel):
