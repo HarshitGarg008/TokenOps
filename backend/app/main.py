@@ -23,6 +23,10 @@ from app.observability.tracing import (
     shutdown_tracing,
 )
 
+from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
+from sqlalchemy import text
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -93,4 +97,46 @@ if settings.OBSERVABILITY_ENABLED:
     configure_tracing(
         app=app,
         engine=engine,
+    )
+
+@app.get("/ready", tags=["Health"])
+async def readiness_check():
+    checks = {
+        "database": False,
+        "redis": False,
+    }
+
+    try:
+        async with asyncio.timeout(3):
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+
+        checks["database"] = True
+
+    except Exception:
+        pass
+
+    redis_client = Redis.from_url(
+        settings.REDIS_URL,
+        socket_connect_timeout=3,
+        socket_timeout=3,
+    )
+
+    try:
+        checks["redis"] = bool(await redis_client.ping())
+
+    except Exception:
+        pass
+
+    finally:
+        await redis_client.aclose()
+
+    ready = all(checks.values())
+
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "checks": checks,
+        },
     )

@@ -37,3 +37,40 @@ htmlcov/
 # Frontend testing artifacts
 frontend/coverage/
 frontend/.vitest/
+
+# Environment
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+
+# Frontend
+node_modules/
+dist/
+frontend/coverage/
+frontend/.vitest/
+
+# Tests
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# IDE and OS
+.DS_Store
+.vscode/
+.idea/
+
+# Deployment
+backups/
+*.log
+phase*_context.txt

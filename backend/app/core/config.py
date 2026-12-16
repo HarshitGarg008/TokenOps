@@ -21,9 +21,7 @@ class Settings(BaseSettings):
 
     # LiteLLM configuration
     LITELLM_BASE_URL: str = "http://127.0.0.1:4000"
-    LITELLM_MASTER_KEY: str = (
-        "sk-d8fcb18c8c38129d5ba4d83fa456f7b3a6a538058549c8e139ac9bd578cd2007"
-    )
+    LITELLM_MASTER_KEY: str 
 
     # Gateway configuration
     GATEWAY_TIMEOUT: int = 60
