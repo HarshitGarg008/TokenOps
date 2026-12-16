@@ -1,6 +1,7 @@
 import httpx
 
 from app.core.config import settings
+from app.observability.instrumentation import observe
 
 
 class GatewayClient:
@@ -14,6 +15,7 @@ class GatewayClient:
 
         self.timeout = settings.GATEWAY_TIMEOUT
 
+    @observe("gateway.provider")
     async def chat_completion(self, payload: dict) -> dict:
 
         async with httpx.AsyncClient(timeout=self.timeout) as client:

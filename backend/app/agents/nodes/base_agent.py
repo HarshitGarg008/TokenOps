@@ -19,6 +19,7 @@ from app.agents.state import (
 from app.agents.tools.base import ToolContext
 from app.agents.tools.executor import tool_executor
 from app.agents.tools.registry import tool_registry
+from app.observability.instrumentation import observe
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,7 @@ class BaseAgent(ABC):
             content=self.process(state),
         )
 
+    @observe("agent.node")
     async def aexecute(
         self,
         state: AgentState,

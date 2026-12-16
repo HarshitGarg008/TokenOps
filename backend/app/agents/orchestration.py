@@ -14,6 +14,7 @@ from app.agents.reliability.structured_output import (
 from app.agents.schemas import ToolSelection
 from app.agents.state import AgentName, AgentState
 from app.agents.tools.registry import tool_registry
+from app.observability.instrumentation import observe
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +107,7 @@ class ResponseSynthesizer:
             or "No agent response was generated."
         )
 
+    @observe("agent.synthesis")
     async def finalize(
         self,
         state: AgentState,

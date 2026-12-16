@@ -30,6 +30,7 @@ from app.guardrails.engine import (
     GuardrailViolation,
     guardrail_engine,
 )
+from app.observability.instrumentation import observe
 from app.schemas.gateway import ChatRequest
 from app.schemas.knowledge import RAGQueryRequest
 from app.services.gateway_service import gateway_service
@@ -369,6 +370,7 @@ class EvaluationRunner:
             cost_usd=0.0,
         )
 
+    @observe("evaluation.case")
     async def evaluate_case(
         self,
         case: EvaluationCase,
@@ -425,6 +427,7 @@ class EvaluationRunner:
             update={"latency_ms": (perf_counter() - started_at) * 1000}
         )
 
+    @observe("evaluation.run")
     async def run(
         self,
         *,

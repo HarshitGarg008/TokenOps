@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.guardrails.engine import guardrail_engine
 from app.models.document import Document
 from app.models.usage_log import UsageLog
+from app.observability.instrumentation import observe
 from app.rag.embeddings import embedding_engine
 from app.rag.prompts import rag_prompt
 from app.rag.retriever import RetrievedChunk, hybrid_retriever
@@ -172,6 +173,7 @@ class RAGService:
 
         return vector, tokens, cost
 
+    @observe("rag.query")
     async def query(
         self,
         db: AsyncSession,
@@ -212,7 +214,7 @@ class RAGService:
             )
 
         # Step 2: Generate query embedding
-
+        
         (
             query_embedding,
             embedding_tokens,

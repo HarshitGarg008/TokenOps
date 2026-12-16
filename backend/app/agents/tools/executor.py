@@ -22,6 +22,7 @@ from app.agents.tools.registry import (
     ToolRegistry,
     tool_registry,
 )
+from app.observability.instrumentation import observe
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +96,7 @@ class ToolExecutor:
 
         return result
 
+    @observe("agent.tool")
     async def execute(
         self,
         tool_name: str,

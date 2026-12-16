@@ -11,6 +11,7 @@ from app.agents.reliability.structured_output import (
 )
 from app.agents.schemas import AgentExecutionPlan
 from app.agents.state import AgentName, AgentState
+from app.observability.instrumentation import observe
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +187,7 @@ class Supervisor:
     # INTELLIGENT PLAN-AND-EXECUTE SUPERVISOR
     # ==========================================
 
+    @observe("agent.supervisor")
     async def aexecute(
         self,
         state: AgentState,

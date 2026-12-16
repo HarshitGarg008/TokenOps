@@ -17,6 +17,7 @@ from app.guardrails.engine import (
     GuardrailViolation,
     guardrail_engine,
 )
+from app.observability.instrumentation import observe
 from app.schemas.gateway import (
     ChatRequest,
     ChatResponse,
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 class GatewayService:
+    @observe("gateway.chat")
     async def chat(
         self,
         request: ChatRequest,

@@ -122,6 +122,24 @@ class Settings(BaseSettings):
     # OpenAI configuration
     OPENAI_API_KEY: str = ""
 
+    OBSERVABILITY_ENABLED: bool = False
+
+    OTEL_SERVICE_NAME: str = "tokenops-backend"
+
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = (
+        "http://127.0.0.1:4317"
+    )
+
+    OTEL_EXPORTER_OTLP_INSECURE: bool = True
+
+    OTEL_TRACES_SAMPLER: str = "parentbased_traceidratio"
+
+    OTEL_TRACES_SAMPLER_ARG: float = 1.0
+
+    LOG_LEVEL: str = "INFO"
+
+    GRAFANA_ADMIN_PASSWORD: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

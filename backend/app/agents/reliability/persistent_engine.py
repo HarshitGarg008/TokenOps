@@ -20,6 +20,7 @@ from app.agents.schemas import (
     AgentExecutionResponse,
 )
 from app.guardrails.engine import guardrail_engine
+from app.observability.instrumentation import observe
 
 
 class PersistentAgentEngine:
@@ -70,6 +71,7 @@ class PersistentAgentEngine:
             "total_node_latency_ms": Overwrite(0.0),
         }
 
+    @observe("agent.workflow")
     async def execute(
         self,
         request: AgentExecutionRequest,
@@ -158,6 +160,7 @@ class PersistentAgentEngine:
                 (perf_counter() - started_at) * 1000,
             )
 
+    @observe("agent.resume")
     async def resume(
         self,
         *,
