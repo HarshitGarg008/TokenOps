@@ -1,8 +1,14 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.agents.reliability.checkpoint import (
     initialize_checkpoint_storage,
@@ -23,9 +29,7 @@ from app.observability.tracing import (
     shutdown_tracing,
 )
 
-from fastapi.responses import JSONResponse
-from redis.asyncio import Redis
-from sqlalchemy import text
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -99,6 +103,7 @@ if settings.OBSERVABILITY_ENABLED:
         engine=engine,
     )
 
+
 @app.get("/ready", tags=["Health"])
 async def readiness_check():
     checks = {
@@ -113,8 +118,11 @@ async def readiness_check():
 
         checks["database"] = True
 
-    except Exception:
-        pass
+    except (SQLAlchemyError, OSError, TimeoutError) as exc:
+        logger.warning(
+            "Database health check failed: %s",
+            type(exc).__name__,
+        )
 
     redis_client = Redis.from_url(
         settings.REDIS_URL,
@@ -125,8 +133,11 @@ async def readiness_check():
     try:
         checks["redis"] = bool(await redis_client.ping())
 
-    except Exception:
-        pass
+    except (RedisError, OSError, TimeoutError) as exc:
+        logger.warning(
+            "Redis health check failed: %s",
+            type(exc).__name__,
+        )
 
     finally:
         await redis_client.aclose()

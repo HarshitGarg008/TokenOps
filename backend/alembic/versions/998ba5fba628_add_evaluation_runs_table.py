@@ -12,7 +12,6 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-
 # Revision identifiers, used by Alembic.
 revision: str = "998ba5fba628"
 down_revision: str | Sequence[str] | None = "b9c7a245ad5f"
